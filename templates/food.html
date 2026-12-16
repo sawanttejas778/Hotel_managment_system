@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <script src="{{ url_for('static', filename='js/site-preferences.js') }}"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
+  <meta name="theme-color" content="#e67e22">
+  <title>🍽️ स्वाद | फूड व्यवस्थापन</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    :root {
+      --accent:#e67e22; --accent-hover:#d35400; --accent-glow:rgba(230,126,34,.5);
+      --glass-bg:rgba(255,255,255,.12); --glass-border:rgba(255,255,255,.25);
+      --text-white:#fff; --text-soft:rgba(255,255,255,.85); --text-muted:rgba(255,255,255,.65);
+      --input-bg:rgba(255,255,255,.1); --input-focus:rgba(255,255,255,.18);
+      --error:#ff6b6b; --success:#51cf66; --warning:#f1c40f; --info:#4dabf7;
+      --veg:#51cf66; --nonveg:#ff6b6b; --sweet:#f1c40f; --snack:#ff9f43;
+    }
+    html { scroll-behavior:smooth; -webkit-text-size-adjust:100%; }
+    body {
+      font-family:'Baloo 2','Poppins',sans-serif;
+      min-height:100vh; min-height:100dvh;
+      overflow-x:hidden; overflow-y:auto;
+      color:var(--text-white); background:#0a0a0a; position:relative;
+      padding-bottom:90px;
+    }
+    .bg-slideshow { position:fixed; inset:0; z-index:0; overflow:hidden; }
+    .bg-slide {
+      position:absolute; inset:0; background-size:cover; background-position:center;
+      opacity:0; transition:opacity 2s ease-in-out; will-change:opacity,transform;
+      animation:kenBurns 20s ease-in-out infinite alternate;
+    }
+    .bg-slide.active { opacity:1; }
+    @keyframes kenBurns {
+      0% { transform:scale(1) translate(0,0); }
+      50% { transform:scale(1.12) translate(-1.5%,-1%); }
+      100% { transform:scale(1.05) translate(1%,1.5%); }
+    }
+    .bg-overlay {
+      position:fixed; inset:0; z-index:1;
+      background:linear-gradient(135deg,rgba(0,0,0,.75) 0%,rgba(0,0,0,.55) 50%,rgba(0,0,0,.85) 100%);
+    }
+    .bg-grain {
+      position:fixed; inset:0; z-index:2; opacity:.06; pointer-events:none;
+      background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    .app-bar {
+      position:sticky; top:0; z-index:100;
+      background:rgba(20,20,20,.75);
+      backdrop-filter:blur(20px) saturate(180%);
+      -webkit-backdrop-filter:blur(20px) saturate(180%);
+      border-bottom:1px solid rgba(255,255,255,.1);
+      padding:.9rem 1.2rem;
+      display:flex; align-items:center; justify-content:space-between; gap:1rem;
+    }
+    .app-bar-left { display:flex; align-items:center; gap:12px; }
+    .app-bar-logo {
+      font-size:1.6rem; font-weight:800; color:var(--text-white);
+      display:flex; align-items:center; gap:8px; letter-spacing:-.5px;
+    }
+    .app-bar-logo i { color:var(--accent); font-size:1.5rem; filter:drop-shadow(0 3px 6px var(--accent-glow)); }
+    .app-bar-right { display:flex; align-items:center; gap:10px; }
+    .back-btn {
+      display:flex; align-items:center; gap:6px;
+      color:var(--text-soft); text-decoration:none;
+      font-size:.85rem; font-weight:600;
+      padding:.5rem 1rem;
+      background:rgba(255,255,255,.1);
+      border:1px solid rgba(255,255,255,.2);
+      border-radius:40px; transition:all .3s ease;
+      font-family:'Baloo 2',sans-serif; cursor:pointer;
+    }
+    .back-btn:hover { background:rgba(255,255,255,.2); transform:translateX(-3px); }
+    .content {
+      position:relative; z-index:10;
+      max-width:1200px; margin:0 auto;
+      padding:1.5rem 1.2rem;
+      padding-top:max(1.5rem,env(safe-area-inset-top));
+      padding-bottom:max(1.5rem,env(safe-area-inset-bottom));
+    }
+    .page-header { margin-bottom:1.5rem; text-align:center; }
+    .page-header h1 {
+      font-size:2rem; font-weight:800; margin-bottom:.3rem;
+      text-shadow:0 4px 20px rgba(0,0,0,.4);
+    }
+    .page-header p { font-size:.95rem; color:var(--text-soft); font-weight:500; }
+    .stats-row {
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+      gap:.9rem; margin-bottom:1.5rem;
+    }
+    .stat-card {
+      background:var(--glass-bg);
+      backdrop-filter:blur(20px) saturate(180%);
+      -webkit-backdrop-filter:blur(20px) saturate(180%);
+      border:1px solid var(--glass-border);
+      border-radius:20px; padding:1rem;
+      display:flex; align-items:center; gap:.8rem;
+      box-shadow:0 12px 30px rgba(0,0,0,.25);
+      transition:all .3s ease;
+    }
+    .stat-card:hover { transform:translateY(-3px); }
+    .stat-icon {
+      width:44px; height:44px; border-radius:14px;
+      display:flex; align-items:center; justify-content:center;
+      font-size:1.2rem; flex-shrink:0;
+      background:rgba(230,126,34,.2); color:var(--accent);
+    }
+    .stat-icon.green { background:rgba(81,207,102,.2); color:var(--success); }
+    .stat-icon.blue { background:rgba(77,171,247,.2); color:var(--info); }
+    .stat-icon.yellow { background:rgba(241,196,15,.2); color:var(--warning); }
+    .stat-info { min-width:0; }
+    .stat-info .label {
+      font-size:.72rem; color:var(--text-muted); font-weight:600;
+      text-transform:uppercase; letter-spacing:.3px;
+    }
+    .stat-info .value { font-size:1.4rem; font-weight:800; color:var(--text-white); line-height:1.1; }
+    .tabs {
+      display:flex; gap:6px;
+      background:rgba(0,0,0,.3);
+      border-radius:14px; padding:6px;
+      margin-bottom:1.5rem;
+      border:1px solid rgba(255,255,255,.12);
+    }
+    .tab-btn {
+      flex:1; padding:.75rem .5rem;
+      border:none; border-radius:10px;
+      background:transparent; color:var(--text-muted);
+      font-family:'Baloo 2',sans-serif;
+      font-weight:700; font-size:.9rem; cursor:pointer;
+      transition:all .3s cubic-bezier(.4,0,.2,1);
+      display:flex; align-items:center; justify-content:center; gap:6px;
+    }
+    .tab-btn i { font-size:.85rem; }
+    .tab-btn:hover { color:var(--text-white); }
+    .tab-btn.active {
+      background:linear-gradient(135deg,var(--accent) 0%,#f5b041 100%);
+      color:#fff; box-shadow:0 6px 18px rgba(230,126,34,.45);
+    }
+    .panel { display:none; animation:panelIn .4s ease; }
+    .panel.active { display:block; }
+    @keyframes panelIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+    .form-card {
+      background:var(--glass-bg);
+      backdrop-filter:blur(20px) saturate(180%);
+      -webkit-backdrop-filter:blur(20px) saturate(180%);
+      border:1px solid var(--glass-border);
+      border-radius:24px; padding:1.5rem;
+      box-shadow:0 16px 40px rgba(0,0,0,.3);
+      margin-bottom:1.5rem;
+    }
+    .form-card h2 {
+      font-size:1.3rem; font-weight:800; margin-bottom:1rem;
+      display:flex; align-items:center; gap:8px;
+    }
+    .form-card h2 i { color:var(--accent); }
+    .form-grid {
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+      gap:.9rem;
+    }
+    .input-group { display:flex; flex-direction:column; gap:.4rem; }
+    .input-group label {
+      font-size:.82rem; font-weight:600; color:var(--text-soft);
+      letter-spacing:.3px; padding-left:4px;
+    }
+    .input-wrapper { position:relative; display:flex; align-items:center; }
+    .input-wrapper > i {
+      position:absolute; left:14px; color:var(--text-muted);
+      font-size:.95rem; pointer-events:none; z-index:2;
+      transition:color .25s ease;
+    }
+    .input-wrapper input,
+    .input-wrapper select,
+    .input-wrapper textarea {
+      width:100%;
+      padding:.85rem 1rem .85rem 2.8rem;
+      font-family:'Baloo 2',sans-serif;
+      font-size:.95rem; font-weight:500; color:var(--text-white);
+      background:var(--input-bg);
+      border:1.5px solid rgba(255,255,255,.18);
+      border-radius:14px; outline:none;
+      transition:all .3s cubic-bezier(.4,0,.2,1);
+      backdrop-filter:blur(10px);
+    }
+    .input-wrapper select { appearance:none; -webkit-appearance:none; cursor:pointer; padding-right:2.5rem; }
+    .input-wrapper select option { background:#2a2a2a; color:#fff; }
+    .input-wrapper textarea { resize:vertical; min-height:80px; padding-top:.85rem; }
+    .input-wrapper input::placeholder,
+    .input-wrapper textarea::placeholder { color:var(--text-muted); font-weight:400; }
+    .input-wrapper input:focus,
+    .input-wrapper select:focus,
+    .input-wrapper textarea:focus {
+      background:var(--input-focus);
+      border-color:var(--accent);
+      box-shadow:0 0 0 4px rgba(230,126,34,.15);
+    }
+    .input-wrapper:focus-within > i { color:var(--accent); }
+    .select-arrow {
+      position:absolute; right:14px; color:var(--text-muted);
+      font-size:.8rem; pointer-events:none;
+    }
+    .image-preview {
+      width:100%; height:120px; border-radius:14px;
+      background:rgba(255,255,255,.06);
+      border:1.5px dashed rgba(255,255,255,.2);
+      display:flex; align-items:center; justify-content:center;
+      color:var(--text-muted); font-size:.85rem;
+      margin-top:.4rem; overflow:hidden; position:relative;
+    }
+    .image-preview img { width:100%; height:100%; object-fit:cover; }
+    .image-preview i { font-size:1.5rem; margin-right:8px; }
+    .submit-btn {
+      width:100%; padding:1rem; margin-top:1.2rem;
+      border:none; border-radius:16px;
+      background:linear-gradient(135deg,var(--accent) 0%,#f5b041 100%);
+      color:#fff; font-family:'Baloo 2',sans-serif;
+      font-size:1.05rem; font-weight:800; cursor:pointer;
+      display:flex; align-items:center; justify-content:center; gap:10px;
+      transition:all .3s cubic-bezier(.4,0,.2,1);
+      box-shadow:0 8px 24px rgba(230,126,34,.4),inset 0 1px 0 rgba(255,255,255,.2);
+      position:relative; overflow:hidden;
+    }
+    .submit-btn::before {
+      content:''; position:absolute; top:0; left:-100%;
+      width:100%; height:100%;
+      background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);
+      transition:left .6s ease;
+    }
+    .submit-btn:hover::before { left:100%; }
+    .submit-btn:hover { transform:translateY(-2px); box-shadow:0 12px 32px rgba(230,126,34,.55); }
+    .submit-btn:active { transform:scale(.98); }
+    .submit-btn:disabled { opacity:.7; cursor:not-allowed; transform:none; }
+    .submit-btn .btn-spinner {
+      width:20px; height:20px;
+      border:2.5px solid rgba(255,255,255,.3);
+      border-top-color:#fff; border-radius:50%;
+      animation:spin .8s linear infinite; display:none;
+    }
+    .submit-btn.loading .btn-spinner { display:block; }
+    .submit-btn.loading .btn-text,
+    .submit-btn.loading .btn-icon { display:none; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .food-grid {
+      display:grid;
+      grid-template-columns:repeat(auto-fill,minmax(260px,1fr));
+      gap:1.2rem;
+    }
+    .food-card {
+      background:var(--glass-bg);
+      backdrop-filter:blur(20px) saturate(180%);
+      -webkit-backdrop-filter:blur(20px) saturate(180%);
+      border:1px solid var(--glass-border);
+      border-radius:20px; overflow:hidden;
+      box-shadow:0 12px 30px rgba(0,0,0,.25);
+      transition:all .3s ease;
+      animation:cardIn .4s ease backwards;
+    }
+    .food-card:hover { transform:translateY(-5px); box-shadow:0 20px 40px rgba(0,0,0,.35); }
+    @keyframes cardIn { from { opacity:0; transform:translateY(15px); } to { opacity:1; transform:translateY(0); } }
+    .food-card-img {
+      width:100%; height:160px; position:relative;
+      overflow:hidden; background:rgba(255,255,255,.05);
+    }
+    .food-card-img img { width:100%; height:100%; object-fit:cover; transition:transform .5s ease; }
+    .food-card:hover .food-card-img img { transform:scale(1.08); }
+    .food-card-img .placeholder {
+      width:100%; height:100%;
+      display:flex; align-items:center; justify-content:center;
+      font-size:3rem;
+      background:linear-gradient(135deg,rgba(230,126,34,.2),rgba(245,176,65,.2));
+    }
+    .food-type-badge {
+      position:absolute; top:10px; left:10px;
+      padding:.25rem .7rem; border-radius:30px;
+      font-size:.68rem; font-weight:700;
+      text-transform:uppercase; letter-spacing:.3px;
+      backdrop-filter:blur(6px);
+      -webkit-backdrop-filter:blur(6px);
+    }
+    .badge-veg { background:rgba(81,207,102,.9); color:#0a3a1a; }
+    .badge-nonveg { background:rgba(255,107,107,.9); color:#3a0a0a; }
+    .badge-sweet { background:rgba(241,196,15,.9); color:#3a3000; }
+    .badge-snack { background:rgba(255,159,67,.9); color:#3a2000; }
+    .food-availability {
+      position:absolute; top:10px; right:10px;
+      padding:.25rem .6rem; border-radius:30px;
+      font-size:.65rem; font-weight:700;
+      backdrop-filter:blur(6px);
+      -webkit-backdrop-filter:blur(6px);
+    }
+    .avail-yes { background:rgba(81,207,102,.9); color:#0a3a1a; }
+    .avail-no { background:rgba(255,107,107,.9); color:#3a0a0a; }
+    .food-card-body { padding:1rem; }
+    .food-card-body h3 { font-size:1.2rem; font-weight:800; margin-bottom:.2rem; color:var(--text-white); }
+    .food-card-body .english { font-size:.75rem; color:var(--text-muted); font-style:italic; margin-bottom:.5rem; }
+    .food-card-meta {
+      display:flex; align-items:center; justify-content:space-between;
+      gap:.5rem; margin-bottom:.8rem;
+    }
+    .food-card-price {
+      font-size:1.3rem; font-weight:800; color:var(--success);
+      display:flex; align-items:center; gap:2px;
+    }
+    .food-card-price i { font-size:.9rem; }
+    .food-card-calories {
+      font-size:.78rem; color:var(--text-muted); font-weight:600;
+      display:flex; align-items:center; gap:4px;
+    }
+    .food-card-calories i { color:var(--accent); }
+    .food-card-actions { display:flex; gap:8px; }
+    .action-btn {
+      flex:1; padding:.6rem;
+      border:none; border-radius:12px;
+      font-family:'Baloo 2',sans-serif;
+      font-size:.82rem; font-weight:700; cursor:pointer;
+      display:flex; align-items:center; justify-content:center; gap:5px;
+      transition:all .25s ease;
+    }
+    .action-btn.edit {
+      background:rgba(77,171,247,.2); color:var(--info);
+      border:1px solid rgba(77,171,247,.4);
+    }
+    .action-btn.edit:hover { background:rgba(77,171,247,.35); }
+    .action-btn.delete {
+      background:rgba(255,107,107,.2); color:var(--error);
+      border:1px solid rgba(255,107,107,.4);
+    }
+    .action-btn.delete:hover { background:rgba(255,107,107,.35); }
+    .action-btn.toggle {
+      background:rgba(241,196,15,.2); color:var(--warning);
+      border:1px solid rgba(241,196,15,.4);
+    }
+    .action-btn.toggle:hover { background:rgba(241,196,15,.35); }
+    .orders-search { display:flex; gap:.55rem; margin-bottom:.4rem; }
+    .orders-search input {
+      flex:1; min-width:0; padding:.7rem .9rem; border-radius:12px;
+      border:1px solid var(--glass-border); background:rgba(255,255,255,.08);
+      color:var(--text-white); font:inherit;
+    }
+    .orders-search button,.orders-search a {
+      display:inline-flex; align-items:center; justify-content:center; gap:.4rem;
+      padding:.65rem .9rem; border:0; border-radius:12px;
+      background:var(--accent); color:#fff; font:inherit; font-weight:700;
+      text-decoration:none; cursor:pointer; white-space:nowrap;
+    }
+    .orders-search a { background:rgba(255,255,255,.12); }
+    .order-search-count { margin:0 0 .65rem; color:var(--text-muted); font-size:.8rem; }
+    .orders-list { display:flex; flex-direction:column; gap:.55rem; }
+    .order-card {
+      background:var(--glass-bg);
+      backdrop-filter:blur(20px) saturate(180%);
+      -webkit-backdrop-filter:blur(20px) saturate(180%);
+      border:1px solid var(--glass-border);
+      border-radius:15px; padding:.75rem .85rem;
+      box-shadow:0 6px 18px rgba(0,0,0,.2);
+    }
+    .order-header {
+      display:flex; align-items:center; justify-content:space-between;
+      margin-bottom:.35rem; flex-wrap:wrap; gap:.4rem;
+    }
+    .order-id {
+      font-size:.78rem; font-weight:700; color:var(--text-muted);
+      display:flex; align-items:center; gap:6px;
+    }
+    .order-id i { color:var(--accent); }
+    .order-status {
+      padding:.2rem .6rem; border-radius:30px;
+      font-size:.68rem; font-weight:700;
+      text-transform:uppercase; letter-spacing:.3px;
+      display:flex; align-items:center; gap:5px;
+    }
+    .status-pending { background:rgba(241,196,15,.2); color:var(--warning); border:1px solid rgba(241,196,15,.4); }
+    .status-preparing { background:rgba(77,171,247,.2); color:var(--info); border:1px solid rgba(77,171,247,.4); }
+    .status-out { background:rgba(230,126,34,.2); color:var(--accent); border:1px solid rgba(230,126,34,.4); }
+    .status-delivered { background:rgba(81,207,102,.2); color:var(--success); border:1px solid rgba(81,207,102,.4); }
+    .status-cancelled { background:rgba(255,107,107,.2); color:var(--error); border:1px solid rgba(255,107,107,.4); }
+    .order-summary { display:flex; align-items:center; justify-content:space-between; gap:.7rem; }
+    .order-customer { display:flex; align-items:center; gap:8px; min-width:0; margin:0; }
+    .order-customer-avatar {
+      width:32px; height:32px; border-radius:50%;
+      background:linear-gradient(135deg,var(--accent),#f5b041);
+      display:flex; align-items:center; justify-content:center;
+      font-weight:800; font-size:.85rem; color:#fff; flex-shrink:0;
+    }
+    .order-customer-info { min-width:0; }
+    .order-customer-info h4 { font-size:.88rem; font-weight:700; color:var(--text-white); margin:0; }
+    .order-customer-info p { font-size:.72rem; color:var(--text-muted); font-weight:500; margin:0; }
+    .order-amount { display:flex; flex-direction:column; align-items:flex-end; white-space:nowrap; }
+    .order-amount strong { font-size:.9rem; color:var(--success); }
+    .order-amount span { font-size:.7rem; color:var(--text-muted); }
+    .order-details { margin-top:.4rem; }
+    .order-details summary { color:var(--info); font-size:.75rem; font-weight:700; cursor:pointer; }
+    .order-items {
+      background:rgba(0,0,0,.2); border-radius:12px;
+      padding:.55rem .7rem; margin:.45rem 0;
+    }
+    .order-item-row {
+      display:flex; justify-content:space-between;
+      font-size:.78rem; padding:.22rem 0;
+      color:var(--text-soft); font-weight:500;
+    }
+    .order-item-row:not(:last-child) { border-bottom:1px dashed rgba(255,255,255,.1); }
+    .order-item-row .item-name { display:flex; align-items:center; gap:6px; }
+    .order-item-row .item-qty {
+      background:rgba(230,126,34,.3); color:var(--accent);
+      padding:.1rem .5rem; border-radius:10px;
+      font-size:.72rem; font-weight:700;
+    }
+    .order-footer {
+      display:flex; align-items:center; justify-content:space-between;
+      flex-wrap:wrap; gap:.4rem; margin-top:.4rem;
+    }
+    .order-total {
+      font-size:.95rem; font-weight:800; color:var(--success);
+      display:flex; align-items:center; gap:3px;
+    }
+    .order-total i { font-size:.9rem; }
+    .order-actions { display:flex; gap:6px; flex-wrap:wrap; }
+    .status-select {
+      padding:.35rem .6rem; border-radius:9px;
+      border:1px solid rgba(255,255,255,.2);
+      background:rgba(255,255,255,.1);
+      color:var(--text-white);
+      font-family:'Baloo 2',sans-serif;
+      font-size:.8rem; font-weight:600;
+      cursor:pointer; outline:none; transition:all .2s;
+    }
+    .order-time { font-size:.68rem; color:var(--text-muted); text-align:right; margin-top:.25rem; }
+    @media(max-width:560px) {
+      .orders-search { flex-wrap:wrap; }
+      .orders-search input { flex-basis:100%; }
+      .orders-search button,.orders-search a { flex:1; }
+      .order-summary { align-items:flex-start; }
+      .order-amount { font-size:.8rem; }
+    }
+    .status-select:focus {
+      border-color:var(--accent);
+      box-shadow:0 0 0 3px rgba(230,126,34,.15);
+    }
+    .status-select option { background:#2a2a2a; color:#fff; }
+    .empty-state {
+      text-align:center; padding:3rem 1.5rem;
+      color:var(--text-muted); grid-column:1 / -1;
+    }
+    .empty-state i {
+      font-size:3rem; color:var(--accent);
+      opacity:.5; margin-bottom:1rem; display:block;
+    }
+    .empty-state h3 { font-size:1.2rem; color:var(--text-soft); margin-bottom:.3rem; }
+    .empty-state p { font-size:.88rem; }
+    .toast {
+      position:fixed; top:2rem; left:50%;
+      transform:translateX(-50%) translateY(-100px);
+      background:rgba(81,207,102,.95);
+      backdrop-filter:blur(12px);
+      -webkit-backdrop-filter:blur(12px);
+      color:#fff; padding:.9rem 1.8rem;
+      border-radius:40px; font-weight:700; font-size:.95rem;
+      display:flex; align-items:center; gap:10px;
+      z-index:300;
+      box-shadow:0 12px 40px rgba(81,207,102,.4);
+      transition:transform .5s cubic-bezier(.16,1,.3,1);
+      white-space:nowrap; max-width:90vw;
+      overflow:hidden; text-overflow:ellipsis;
+    }
+    .toast.show { transform:translateX(-50%) translateY(0); }
+    .toast.error { background:rgba(255,107,107,.95); box-shadow:0 12px 40px rgba(255,107,107,.4); }
+    .toast.info { background:rgba(77,171,247,.95); box-shadow:0 12px 40px rgba(77,171,247,.4); }
+    .error-msg {
+      display:none; align-items:center; gap:8px;
+      padding:.7rem 1rem;
+      background:rgba(255,107,107,.15);
+      border:1px solid rgba(255,107,107,.4);
+      border-radius:12px; color:var(--error);
+      font-size:.85rem; font-weight:600;
+      margin-bottom:1rem;
+      animation:shake .4s ease;
+    }
+    .error-msg.show { display:flex; }
+    @keyframes shake {
+      0%,100% { transform:translateX(0); }
+      25% { transform:translateX(-6px); }
+      75% { transform:translateX(6px); }
+    }
+    .modal-overlay {
+      position:fixed; inset:0;
+      background:rgba(0,0,0,.7);
+      backdrop-filter:blur(6px);
+      -webkit-backdrop-filter:blur(6px);
+      z-index:200;
+      display:flex; align-items:center; justify-content:center;
+      padding:1.5rem;
+      opacity:0; pointer-events:none;
+      transition:opacity .3s ease;
+      overflow-y:auto;
+    }
+    .modal-overlay.open { opacity:1; pointer-events:all; }
+    .modal-card {
+      width:100%; max-width:480px;
+      background:rgba(30,30,30,.95);
+      backdrop-filter:blur(20px) saturate(180%);
+      -webkit-backdrop-filter:blur(20px) saturate(180%);
+      border:1px solid var(--glass-border);
+      border-radius:24px; padding:1.5rem;
+      transform:scale(.9);
+      transition:transform .3s cubic-bezier(.16,1,.3,1);
+      max-height:90vh; overflow-y:auto;
+      position:relative;
+    }
+    .modal-overlay.open .modal-card { transform:scale(1); }
+    .modal-card h2 {
+      font-size:1.3rem; font-weight:800; margin-bottom:1rem;
+      display:flex; align-items:center; gap:8px;
+    }
+    .modal-card h2 i { color:var(--accent); }
+    .modal-close {
+      position:absolute; top:1rem; right:1rem;
+      width:34px; height:34px; border-radius:50%; border:none;
+      background:rgba(255,255,255,.1); color:var(--text-soft);
+      font-size:.95rem; cursor:pointer;
+      display:flex; align-items:center; justify-content:center;
+      transition:all .2s;
+    }
+    .modal-close:hover { background:rgba(255,107,107,.3); color:var(--error); }
+    .modal-actions { display:flex; gap:10px; margin-top:1.2rem; }
+    .modal-actions button {
+      flex:1; padding:.8rem; border-radius:12px; border:none;
+      font-family:'Baloo 2',sans-serif;
+      font-weight:700; font-size:.95rem; cursor:pointer;
+      transition:all .25s ease;
+    }
+    .modal-actions .cancel {
+      background:rgba(255,255,255,.1); color:var(--text-soft);
+      border:1px solid rgba(255,255,255,.2);
+    }
+    .modal-actions .cancel:hover { background:rgba(255,255,255,.2); }
+    .modal-actions .confirm {
+      background:linear-gradient(135deg,var(--error),#ff8a8a);
+      color:#fff; box-shadow:0 6px 18px rgba(255,107,107,.4);
+    }
+    .modal-actions .confirm:hover { transform:translateY(-2px); }
+    @media (max-width:380px) {
+      .app-bar { padding:.7rem .9rem; }
+      .app-bar-logo { font-size:1.3rem; }
+      .app-bar-logo i { font-size:1.2rem; }
+      .back-btn { padding:.4rem .8rem; font-size:.78rem; }
+      .content { padding:1rem .9rem; }
+      .page-header h1 { font-size:1.5rem; }
+      .page-header p { font-size:.82rem; }
+      .stats-row { gap:.6rem; }
+      .stat-card { padding:.7rem; gap:.6rem; }
+      .stat-icon { width:36px; height:36px; font-size:1rem; }
+      .stat-info .value { font-size:1.1rem; }
+      .tab-btn { font-size:.78rem; padding:.6rem .3rem; }
+      .tab-btn i { font-size:.75rem; }
+      .form-card { padding:1.1rem; }
+      .form-card h2 { font-size:1.1rem; }
+      .input-wrapper input,
+      .input-wrapper select,
+      .input-wrapper textarea { padding:.75rem .9rem .75rem 2.5rem; font-size:.88rem; }
+      .input-wrapper > i { left:12px; font-size:.85rem; }
+      .food-grid { grid-template-columns:1fr; }
+      .food-card-body h3 { font-size:1.05rem; }
+      .food-card-price { font-size:1.15rem; }
+      .order-card { padding:1rem; }
+      .order-customer-avatar { width:34px; height:34px; font-size:.9rem; }
+    }
+    @media (min-width:481px) and (max-width:768px) {
+      .food-grid { grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); }
+    }
+    @media (min-width:769px) {
+      .content { padding:2rem; }
+      .page-header h1 { font-size:2.4rem; }
+      .food-grid { grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); }
+    }
+    @media (min-width:1024px) {
+      .food-grid { grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); }
+    }
+    @supports (padding:env(safe-area-inset-bottom)) {
+      body { padding-bottom:calc(90px + env(safe-area-inset-bottom)); }
+      .content {
+        padding-top:max(1.5rem,env(safe-area-inset-top));
+        padding-bottom:max(1.5rem,env(safe-area-inset-bottom));
+      }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      .bg-slide, .food-card, .order-card { animation:none; }
+    }
+    @media (max-width:380px) { .bg-slide { animation-duration:30s; } }
+  </style>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site-preferences.css') }}">
+</head>
+<body>
+
+  <div class="bg-slideshow" id="bgSlideshow"></div>
+  <div class="bg-overlay"></div>
+  <div class="bg-grain"></div>
+
+  <header class="app-bar">
+    <div class="app-bar-left">
+      <div class="app-bar-logo">
+        <i class="fas fa-utensils"></i>
+        <span>स्वाद</span>
+      </div>
+    </div>
+    <div class="app-bar-right">
+      <a href="{{ url_for('owner_dashboard') }}" class="back-btn">
+        <i class="fas fa-arrow-left"></i>
+        <span>मुख्य पृष्ठ</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="content">
+    <div class="page-header">
+      <h1>फूड व्यवस्थापन</h1>
+      <p>पदार्थ जोडा आणि ऑर्डर ट्रॅक करा</p>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-icon"><i class="fas fa-bowl-food"></i></div>
+        <div class="stat-info">
+          <div class="label">एकूण पदार्थ</div>
+          <div class="value" id="statTotalFood">{{ foods|length if foods else 0 }}</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green"><i class="fas fa-circle-check"></i></div>
+        <div class="stat-info">
+          <div class="label">उपलब्ध</div>
+          <div class="value" id="statAvailable">{{ foods|selectattr('available')|list|length if foods else 0 }}</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon blue"><i class="fas fa-receipt"></i></div>
+        <div class="stat-info">
+          <div class="label">एकूण ऑर्डर</div>
+          <div class="value" id="statTotalOrders">{{ orders|length if orders else 0 }}</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon yellow"><i class="fas fa-clock"></i></div>
+        <div class="stat-info">
+          <div class="label">प्रलंबित</div>
+          <div class="value" id="statPendingOrders">{{ orders|selectattr('status','in',['pending','preparing'])|list|length if orders else 0 }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="foods" role="tab" aria-selected="true">
+        <i class="fas fa-list"></i> पदार्थ
+      </button>
+      <button class="tab-btn" data-tab="orders" role="tab" aria-selected="false">
+        <i class="fas fa-truck-fast"></i> ऑर्डर
+      </button>
+    </div>
+
+    <!-- FOODS PANEL -->
+    <div class="panel active" id="panel-foods">
+      <div class="form-card">
+        <h2><i class="fas fa-plus-circle"></i> नवीन पदार्थ जोडा</h2>
+        <div class="error-msg" id="foodError">
+          <i class="fas fa-circle-exclamation"></i>
+          <span id="foodErrorText">कृपया सर्व माहिती भरा</span>
+        </div>
+
+        <form id="foodForm" method="POST" action="{{ url_for('add_product') }}" novalidate>
+          {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+          <input type="hidden" name="product_id" id="productId" value="">
+
+          <div class="form-grid">
+            <div class="input-group">
+              <label for="productName">Product Name (English) *</label>
+              <div class="input-wrapper">
+                <input type="text" id="productName" name="product_name" placeholder="e.g. Poha" required maxlength="255">
+                <i class="fas fa-language"></i>
+              </div>
+            </div>
+
+            <div class="input-group">
+              <label for="marathiName">पदार्थाचे नाव (मराठी) *</label>
+              <div class="input-wrapper">
+                <input type="text" id="marathiName" name="marathi_name" placeholder="उदा. पोहे" required maxlength="255">
+                <i class="fas fa-utensils"></i>
+              </div>
+            </div>
+
+            <div class="input-group">
+              <label for="categoryId">श्रेणी *</label>
+              <div class="input-wrapper">
+                <select id="categoryId" name="category_id" required>
+                  <option value="">निवडा</option>
+                  {% for cat in categories %}
+                    <option value="{{ cat.category_id }}">{{ cat.category_name }}</option>
+                  {% endfor %}
+                </select>
+                <i class="fas fa-tag"></i>
+                <i class="fas fa-chevron-down select-arrow"></i>
+              </div>
+            </div>
+
+            <div class="input-group">
+              <label for="hotelId">हॉटेल *</label>
+              <div class="input-wrapper">
+                <select id="hotelId" name="hotel_id" required>
+                  <option value="">निवडा</option>
+                  {% for h in hotels %}
+                    <option value="{{ h.hotel_id }}">{{ h.hotel_name }}</option>
+                  {% endfor %}
+                </select>
+                <i class="fas fa-hotel"></i>
+                <i class="fas fa-chevron-down select-arrow"></i>
+              </div>
+            </div>
+
+            <div class="input-group">
+              <label for="price">किंमत (₹) *</label>
+              <div class="input-wrapper">
+                <input type="number" id="price" name="price" placeholder="उदा. 60" min="1" step="0.01" required>
+                <i class="fas fa-indian-rupee-sign"></i>
+              </div>
+            </div>
+
+            <div class="input-group">
+              <label for="calories">कॅलरी</label>
+              <div class="input-wrapper">
+                <input type="text" id="calories" name="calories" placeholder="उदा. 270" maxlength="255">
+                <i class="fas fa-fire"></i>
+              </div>
+            </div>
+          </div>
+
+          <div class="input-group" style="margin-top:.9rem;">
+            <label for="productDesc">वर्णन</label>
+            <div class="input-wrapper">
+              <textarea id="productDesc" name="product_desc" placeholder="उदा. कांदा, शेंगदाणे घातलेले" maxlength="255"></textarea>
+              <i class="fas fa-align-left"></i>
+            </div>
+          </div>
+
+          <div class="input-group" style="margin-top:.9rem;">
+            <label for="image">इमेज URL (ऐच्छिक)</label>
+            <div class="input-wrapper">
+              <input type="url" id="image" name="image" placeholder="https://... (रिकामे ठेवल्यास आपोआप शोधले जाईल)" maxlength="255">
+              <i class="fas fa-image"></i>
+            </div>
+            <div class="image-preview" id="imagePreview">
+              <i class="fas fa-image"></i> इमेज प्रिव्ह्यू
+            </div>
+          </div>
+
+          <button type="submit" class="submit-btn" id="foodSubmitBtn">
+            <span class="btn-spinner"></span>
+            <i class="fas fa-plus btn-icon"></i>
+            <span class="btn-text">पदार्थ जोडा</span>
+          </button>
+        </form>
+      </div>
+
+      <div class="food-grid" id="foodGrid">
+        {% for food in foods %}
+        <div class="food-card" style="animation-delay:{{ loop.index0 * 0.05 }}s">
+          <div class="food-card-img">
+            {% if food.image %}
+              <img src="{{ food.image }}" alt="{{ food.marathi_name }}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+              <div class="placeholder" style="display:none;">🍽️</div>
+            {% else %}
+              <div class="placeholder">🍽️</div>
+            {% endif %}
+            <span class="food-type-badge badge-veg">{{ food.category_name if food.category_name else 'इतर' }}</span>
+            <span class="food-availability avail-yes">उपलब्ध</span>
+          </div>
+          <div class="food-card-body">
+            <h3>{{ food.marathi_name }}</h3>
+            <div class="english">{{ food.product_name }}</div>
+            <div class="food-card-meta">
+              <div class="food-card-price"><i class="fas fa-indian-rupee-sign"></i>{{ food.price }}</div>
+              <div class="food-card-calories"><i class="fas fa-fire"></i>{{ food.calories or 0 }} kcal</div>
+            </div>
+            <div class="food-card-actions">
+              <button class="action-btn edit" data-edit="{{ food.product_id }}" data-name="{{ food.product_name }}" data-marathi="{{ food.marathi_name }}" data-category="{{ food.category_id }}" data-hotel="{{ food.hotel_id }}" data-price="{{ food.price }}" data-calories="{{ food.calories or '' }}" data-desc="{{ food.product_desc or '' }}" data-image="{{ food.image or '' }}">
+                <i class="fas fa-pen"></i> संपादन
+              </button>
+              <button class="action-btn delete" data-delete="{{ food.product_id }}" data-name="{{ food.marathi_name }}">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+          <i class="fas fa-bowl-food"></i>
+          <h3>कोणतेही पदार्थ नाहीत</h3>
+          <p>वरच्या फॉर्ममधून नवीन पदार्थ जोडा</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- ORDERS PANEL -->
+    <div class="panel" id="panel-orders">
+      <form class="orders-search" method="GET" action="{{ url_for('food_management', _anchor='orders') }}">
+        <input type="search" id="orderSearch" name="order_search" value="{{ order_search }}"
+          placeholder="Paid, ऑर्डर #, बिल #, टेबल, नाव किंवा फोन" aria-label="ऑर्डर शोधा">
+        <button type="submit"><i class="fas fa-search"></i> शोधा</button>
+        {% if order_search %}
+          <a href="{{ url_for('food_management', _anchor='orders') }}"><i class="fas fa-xmark"></i> साफ करा</a>
+        {% endif %}
+      </form>
+      <p class="order-search-count">
+        {% if order_search %}
+          शोध परिणाम: {{ orders|length }} ऑर्डर
+        {% else %}
+          दाखवलेले ऑर्डर: {{ orders|length }} · बकाया: {{ unpaid_order_count }}
+        {% endif %}
+      </p>
+      <div class="orders-list" id="ordersList">
+        {% for o in orders %}
+        {% set bill_root = o.bill_id == o.order_id %}
+        {% set visible_items = o.bill_items if bill_root else o['items'] %}
+        <article class="order-card" data-order-id="{{ o.order_id }}">
+          <div class="order-header">
+            <div class="order-id">
+              <i class="fas fa-receipt"></i> {{ o.order_id }}
+              {% if o.table_number %}<span>· टेबल {{ o.table_number }}</span>{% endif %}
+              {% if o.bill_id %}<span>· बिल {{ o.bill_id }} ({{ 'बंद' if o.bill_status == 'closed' else 'खुले' }})</span>{% endif %}
+            </div>
+            <span class="order-status status-{{ o.status }}">
+              <i class="fas fa-circle"></i> {{ o.status_label }}
+            </span>
+          </div>
+          <div class="order-summary">
+            <div class="order-customer">
+              <div class="order-customer-avatar">{{ o.customer_initial }}</div>
+              <div class="order-customer-info">
+                <h4>{{ o.customer_name }}</h4>
+                <p><i class="fas fa-phone" style="font-size:.65rem;"></i> {{ o.customer_phone }}</p>
+              </div>
+            </div>
+            <div class="order-amount">
+              <strong>₹{{ o.total }}</strong>
+              {% if bill_root %}<span>बिल ₹{{ o.bill_total }} · {{ 'Paid' if o.payment_status == 'paid' else 'Unpaid' }}</span>{% endif %}
+            </div>
+          </div>
+          <div class="order-footer">
+            <div class="order-actions">
+              {% if o.bill_status != 'closed' %}
+                <form method="POST" action="{{ url_for('update_order_status', order_id=o.order_id) }}" style="display:inline;">
+                  {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+                  {% if order_search %}<input type="hidden" name="order_search" value="{{ order_search }}">{% endif %}
+                  <select class="status-select" name="status" onchange="this.form.submit()">
+                    <option value="pending" {% if o.status == 'pending' %}selected{% endif %}>प्रलंबित</option>
+                    <option value="preparing" {% if o.status == 'preparing' %}selected{% endif %}>तयार होत आहे</option>
+                    <option value="out" {% if o.status == 'out' %}selected{% endif %}>डिलिव्हरीसाठी निघाले</option>
+                    <option value="delivered" {% if o.status == 'delivered' %}selected{% endif %}>डिलिव्हर झाले</option>
+                    <option value="cancelled" {% if o.status == 'cancelled' %}selected{% endif %}>रद्द</option>
+                  </select>
+                </form>
+              {% endif %}
+              {% if bill_root %}
+                <form method="POST" action="{{ url_for('update_bill_payment', bill_id=o.bill_id) }}" style="display:inline;">
+                  {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+                  <input type="hidden" name="return_to" value="orders">
+                  {% if order_search %}<input type="hidden" name="order_search" value="{{ order_search }}">{% endif %}
+                  <select class="status-select" name="payment_status" onchange="this.form.submit()">
+                    <option value="unpaid" {% if o.payment_status != 'paid' %}selected{% endif %}>Unpaid</option>
+                    <option value="paid" {% if o.payment_status == 'paid' %}selected{% endif %}>Paid</option>
+                  </select>
+                </form>
+              {% endif %}
+            </div>
+          </div>
+          <details class="order-details">
+            <summary>पदार्थ, GST आणि अधिक माहिती</summary>
+            <div class="order-items">
+              <div style="font-size:.72rem;color:var(--text-muted);margin-bottom:.25rem;">
+                {{ 'बिलमधील सर्व पदार्थ' if bill_root else 'या ऑर्डरचे पदार्थ' }}
+              </div>
+              {% for it in visible_items %}
+              <div class="order-item-row">
+                <span class="item-name">{{ it.marathi_name }}</span>
+                <span><span class="item-qty">× {{ it.qty }}</span> ₹{{ it.price * it.qty }}</span>
+              </div>
+              {% endfor %}
+            </div>
+            {% if bill_root %}
+              <div style="font-size:.74rem;color:var(--text-muted);">
+                GSTIN: {{ o.hotel_gstin }} · करपात्र ₹{{ o.bill_taxable }} ·
+                CGST ₹{{ o.bill_cgst }} · SGST ₹{{ o.bill_sgst }}
+                {% if o.bill_igst %}· IGST ₹{{ o.bill_igst }}{% endif %}
+              </div>
+            {% endif %}
+            {% if o.customer_address and o.customer_address != '—' %}
+              <div style="font-size:.74rem;color:var(--text-muted);">पत्ता: {{ o.customer_address }}</div>
+            {% endif %}
+            <div class="order-time"><i class="fas fa-clock"></i> {{ o.created_at }}</div>
+          </details>
+        </article>
+        {% else %}
+        <div class="empty-state">
+          <i class="fas fa-receipt"></i>
+          {% if order_search %}
+            <h3>शोधाशी जुळणारी ऑर्डर नाही</h3>
+            <p>बिल क्रमांक, टेबल क्रमांक, नाव किंवा फोन नंबर तपासा.</p>
+          {% else %}
+            <h3>सध्या कोणतीही ऑर्डर नाही</h3>
+            <p>ग्राहकांनी ऑर्डर केल्यावर त्या येथे दिसतील.</p>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </main>
+
+  <!-- DELETE MODAL -->
+  <div class="modal-overlay" id="deleteModal">
+    <div class="modal-card">
+      <button class="modal-close" data-close="deleteModal"><i class="fas fa-xmark"></i></button>
+      <h2><i class="fas fa-triangle-exclamation" style="color:var(--error);"></i> पदार्थ हटवायचा?</h2>
+      <p style="font-size:.9rem; color:var(--text-soft); font-weight:500; line-height:1.5;">
+        <span id="deleteFoodName" style="font-weight:800; color:var(--text-white);"></span>
+        हा पदार्थ कायमचा हटवला जाईल. ही क्रिया परत करता येणार नाही.
+      </p>
+      <form id="deleteForm" method="POST" action="{{ url_for('delete_product') }}">
+        {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+        <input type="hidden" name="product_id" id="deleteProductId">
+        <div class="modal-actions">
+          <button type="button" class="cancel" data-close="deleteModal">रद्द करा</button>
+          <button type="submit" class="confirm">होय, हटवा</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">
+    <i class="fas fa-circle-check"></i>
+    <span id="toastText">यशस्वी!</span>
+  </div>
+
+<script>
+  // ================= SLIDESHOW =================
+  const bgImages = [
+    'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1920&q=80&auto=format&fit=crop',
+    'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=1920&q=80&auto=format&fit=crop',
+    'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=1920&q=80&auto=format&fit=crop',
+    'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=1920&q=80&auto=format&fit=crop'
+  ];
+  const slideshow = document.getElementById('bgSlideshow');
+  let slideIdx = 0, slideTimer = null;
+  bgImages.forEach((u,i) => {
+    const d = document.createElement('div');
+    d.className = 'bg-slide' + (i===0?' active':'');
+    d.style.backgroundImage = `url('${u}')`;
+    slideshow.appendChild(d);
+  });
+  function nextBg() {
+    const s = document.querySelectorAll('.bg-slide');
+    s[slideIdx].classList.remove('active');
+    slideIdx = (slideIdx+1)%s.length;
+    s[slideIdx].classList.add('active');
+  }
+  slideTimer = setInterval(nextBg, 6000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clearInterval(slideTimer);
+    else slideTimer = setInterval(nextBg, 6000);
+  });
+
+  // ================= FLASH / TOAST =================
+  function showToast(msg, type='success') {
+    const t = document.getElementById('toast');
+    document.getElementById('toastText').textContent = msg;
+    t.classList.remove('error','info');
+    if (type==='error') t.classList.add('error');
+    if (type==='info') t.classList.add('info');
+    t.classList.add('show');
+    clearTimeout(window.__tt);
+    window.__tt = setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        showToast("{{ message|e }}", "{{ 'error' if category == 'error' else ('info' if category == 'info' else 'success') }}");
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  // ================= TABS =================
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const t = btn.dataset.tab;
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === t);
+        b.setAttribute('aria-selected', b.dataset.tab === t);
+      });
+      document.querySelectorAll('.panel').forEach(p => {
+        p.classList.toggle('active', p.id === `panel-${t}`);
+      });
+      if (t === 'orders') {
+        history.replaceState(null, '', `${location.pathname}${location.search}#orders`);
+      } else {
+        history.replaceState(null, '', `${location.pathname}${location.search}`);
+      }
+    });
+  });
+  if (window.location.hash === '#orders') {
+    document.querySelector('[data-tab="orders"]').click();
+  }
+  const devicePreferences = window.SwaadDeviceSettings.get();
+  const refreshSeconds = Number(devicePreferences.refresh_interval);
+  const orderIds = Array.from(document.querySelectorAll('.order-card[data-order-id]'))
+    .map(card => card.dataset.orderId);
+  const knownOrdersKey = 'swaad-known-order-ids';
+  let knownOrderIds = [];
+  let hasOrderBaseline = false;
+  try {
+    const savedOrderIds = localStorage.getItem(knownOrdersKey);
+    hasOrderBaseline = savedOrderIds !== null;
+    knownOrderIds = JSON.parse(savedOrderIds || '[]');
+    if (!Array.isArray(knownOrderIds)) knownOrderIds = [];
+  } catch (error) {
+    console.warn('Unable to read known order IDs.', error);
+  }
+  const newOrderIds = hasOrderBaseline
+    ? orderIds.filter(id => !knownOrderIds.includes(id))
+    : [];
+  const mergedOrderIds = Array.from(new Set(knownOrderIds.concat(orderIds))).slice(-1000);
+  try {
+    localStorage.setItem(knownOrdersKey, JSON.stringify(mergedOrderIds));
+  } catch (error) {
+    console.warn('Unable to save known order IDs.', error);
+  }
+  if (newOrderIds.length) {
+    if (devicePreferences.notify_orders && 'Notification' in window && Notification.permission === 'granted') {
+      try {
+        new Notification('नवीन ऑर्डर', {
+          body: `${newOrderIds.length} नवीन ऑर्डर प्राप्त ${newOrderIds.length === 1 ? 'झाली' : 'झाल्या'}.`
+        });
+      } catch (error) {
+        console.warn('Unable to display a new-order notification.', error);
+      }
+    }
+    if (devicePreferences.sound_alert && window.AudioContext) {
+      try {
+        const audio = new AudioContext();
+        const oscillator = audio.createOscillator();
+        const gain = audio.createGain();
+        oscillator.frequency.value = 880;
+        gain.gain.value = 0.08;
+        oscillator.connect(gain);
+        gain.connect(audio.destination);
+        oscillator.start();
+        oscillator.stop(audio.currentTime + 0.18);
+        oscillator.onended = () => audio.close();
+        if (audio.state !== 'running') {
+          audio.close();
+          console.warn('Browser audio is not enabled for this page.');
+        }
+      } catch (error) {
+        console.warn('Unable to play the new-order alert.', error);
+      }
+    }
+  }
+  if (refreshSeconds > 0) {
+    window.setInterval(() => {
+      const ordersTabActive = document.querySelector('[data-tab="orders"]').classList.contains('active');
+      const activeElement = document.activeElement;
+      const editingOrder = activeElement
+        && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeElement.tagName);
+      const modalOpen = document.querySelector('.modal-overlay.open');
+      if (ordersTabActive && !document.hidden && !editingOrder && !modalOpen) location.reload();
+    }, refreshSeconds * 1000);
+  }
+
+  // ================= IMAGE PREVIEW =================
+  const imageInput = document.getElementById('image');
+  const preview = document.getElementById('imagePreview');
+  const productName = document.getElementById('productName');
+  const marathiName = document.getElementById('marathiName');
+
+  function updatePreview() {
+    const url = imageInput.value.trim();
+    if (url) {
+      preview.innerHTML = `<img src="${url}" alt="preview" onerror="this.parentElement.innerHTML='<i class=\\'fas fa-image\\'></i> इमेज लोड झाली नाही';">`;
+    } else {
+      const q = productName.value.trim() || marathiName.value.trim();
+      if (q) {
+        preview.innerHTML = `<img src="https://source.unsplash.com/300x200/?${encodeURIComponent(q)},food" alt="preview">`;
+      } else {
+        preview.innerHTML = `<i class="fas fa-image"></i> इमेज प्रिव्ह्यू`;
+      }
+    }
+  }
+  imageInput.addEventListener('input', updatePreview);
+  productName.addEventListener('input', updatePreview);
+  marathiName.addEventListener('input', updatePreview);
+
+  // ================= EDIT =================
+  document.querySelectorAll('[data-edit]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const d = btn.dataset;
+      document.getElementById('productId').value = d.edit;
+      document.getElementById('productName').value = d.name;
+      document.getElementById('marathiName').value = d.marathi;
+      document.getElementById('categoryId').value = d.category;
+      document.getElementById('hotelId').value = d.hotel;
+      document.getElementById('price').value = d.price;
+      document.getElementById('calories').value = d.calories;
+      document.getElementById('productDesc').value = d.desc;
+      document.getElementById('image').value = d.image;
+      document.getElementById('foodSubmitBtn').querySelector('.btn-text').textContent = 'पदार्थ अपडेट करा';
+      document.getElementById('foodSubmitBtn').querySelector('.btn-icon').className = 'fas fa-pen btn-icon';
+      updatePreview();
+      document.getElementById('foodForm').scrollIntoView({ behavior:'smooth', block:'start' });
+    });
+  });
+
+  // ================= DELETE =================
+  document.querySelectorAll('[data-delete]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.getElementById('deleteProductId').value = btn.dataset.delete;
+      document.getElementById('deleteFoodName').textContent = btn.dataset.name;
+      document.getElementById('deleteModal').classList.add('open');
+    });
+  });
+  document.querySelectorAll('[data-close]').forEach(b => {
+    b.addEventListener('click', () => document.getElementById(b.dataset.close).classList.remove('open'));
+  });
+  document.getElementById('deleteModal').addEventListener('click', e => {
+    if (e.target.id === 'deleteModal') e.target.classList.remove('open');
+  });
+
+  // ================= FORM VALIDATION =================
+  document.getElementById('foodForm').addEventListener('submit', e => {
+    const name = document.getElementById('productName').value.trim();
+    const marathi = document.getElementById('marathiName').value.trim();
+    const cat = document.getElementById('categoryId').value;
+    const hotel = document.getElementById('hotelId').value;
+    const price = parseFloat(document.getElementById('price').value);
+    const err = document.getElementById('foodError');
+    const errT = document.getElementById('foodErrorText');
+
+    function fail(msg, focusId) {
+      e.preventDefault();
+      errT.textContent = msg;
+      err.classList.add('show');
+      const f = document.getElementById(focusId);
+      if (f) f.focus();
+      clearTimeout(err.__t);
+      err.__t = setTimeout(() => err.classList.remove('show'), 5000);
+    }
+
+    if (!name) return fail('कृपया Product Name प्रविष्ट करा', 'productName');
+    if (!marathi) return fail('कृपया मराठी नाव प्रविष्ट करा', 'marathiName');
+    if (!cat) return fail('कृपया श्रेणी निवडा', 'categoryId');
+    if (!hotel) return fail('कृपया हॉटेल निवडा', 'hotelId');
+    if (!price || price <= 0) return fail('कृपया वैध किंमत प्रविष्ट करा', 'price');
+  });
+
+  // ================= ENGLISH AUTO-FILL =================
+  marathiName.addEventListener('blur', () => {
+    const pn = document.getElementById('productName');
+    if (!pn.value.trim() && marathiName.value.trim()) {
+      pn.value = transliterate(marathiName.value.trim());
+    }
+  });
+
+  // Simple transliteration for auto-fill
+  function transliterate(text) {
+    const known = {
+      'पोहे':'Poha','डोसा':'Dosa','वडा पाव':'Vada Pav','बिर्याणी':'Biryani',
+      'गुलाब जामुन':'Gulab Jamun','श्रीखंड':'Shrikhand','भजी':'Bhaji',
+      'मिसळ पाव':'Misal Pav','समोसा':'Samosa','पुरण पोळी':'Puran Poli'
+    };
+    const t = text.trim();
+    if (known[t]) return known[t];
+    const c = {'क':'k','ख':'kh','ग':'g','घ':'gh','च':'ch','ज':'j','ट':'t','ड':'d','ण':'n','त':'t','द':'d','न':'n','प':'p','ब':'b','म':'m','य':'y','र':'r','ल':'l','व':'v','श':'sh','स':'s','ह':'h','ळ':'l'};
+    const v = {'अ':'a','आ':'aa','इ':'i','ई':'ee','उ':'u','ऊ':'oo','ए':'e','ऐ':'ai','ओ':'o','औ':'au'};
+    const m = {'ा':'aa','ि':'i','ी':'ee','ु':'u','ू':'oo','े':'e','ै':'ai','ो':'o','ौ':'au','ं':'n','्':''};
+    let r = '';
+    for (let i=0;i<t.length;i++) {
+      const ch = t[i], nx = t[i+1];
+      if (c[ch]) { r += c[ch]; if (nx && m[nx] !== undefined) { r += m[nx]; i++; } }
+      else if (v[ch]) r += v[ch];
+      else if (m[ch] !== undefined) r += m[ch];
+      else if (/[a-zA-Z]/.test(ch)) r += ch;
+      else r += ' ';
+    }
+    return r.trim().replace(/\b\w/g, l => l.toUpperCase());
+  }
+</script>
+
+</body>
+</html>

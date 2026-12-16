@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <script src="{{ url_for('static', filename='js/site-preferences.js') }}"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>बिलिंग | स्वाद</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * { box-sizing:border-box; }
+    :root { --accent:#e67e22; --bg:#111; --card:#202020; --muted:#aaa; --border:#383838; }
+    body { margin:0; padding:1rem 1rem 6rem; color:#fff; background:var(--bg); font-family:'Baloo 2','Poppins',sans-serif; }
+    main { max-width:1100px; margin:auto; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:1.5rem; }
+    h1,h2,h3,p { margin-top:0; }
+    h1 { margin-bottom:.2rem; }
+    h2 { font-size:1.3rem; }
+    .subtle,.muted { color:var(--muted); }
+    .top-actions,.button-row { display:flex; gap:.6rem; flex-wrap:wrap; }
+    a.button,button { border:0; border-radius:10px; padding:.65rem 1rem; color:#fff; background:var(--accent); font:inherit; font-weight:700; cursor:pointer; text-decoration:none; }
+    a.secondary,button.secondary { background:#444; }
+    section,.bill-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:.75rem; margin-bottom:.55rem; }
+    .bill-card { display:grid; gap:.45rem; }
+    .list-heading { display:flex; justify-content:space-between; align-items:center; gap:.6rem; }
+    .list-heading h2 { margin:0; }
+    .bill-count { color:var(--muted); font-size:.8rem; }
+    .bill-search { display:flex; gap:.5rem; margin:.65rem 0; }
+    .bill-search input { flex:1; min-width:0; }
+    .bill-search button,.bill-search a { display:inline-flex; align-items:center; justify-content:center; gap:.35rem; white-space:nowrap; }
+    .bill-search a { border-radius:10px; padding:.65rem .8rem; color:#fff; background:#444; text-decoration:none; font-weight:700; }
+    .bill-head { display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
+    .bill-meta,.bill-lines,.tax-lines { color:#ddd; line-height:1.45; }
+    .bill-lines { border-top:1px solid var(--border); border-bottom:1px solid var(--border); padding:.4rem 0; }
+    .bill-line { display:flex; justify-content:space-between; gap:1rem; }
+    .bill-total { font-size:1rem; font-weight:800; white-space:nowrap; }
+    .bill-details summary { color:#9bd2ff; font-size:.78rem; font-weight:700; cursor:pointer; }
+    .status { display:inline-block; padding:.2rem .65rem; border-radius:20px; font-size:.8rem; font-weight:700; background:#494949; }
+    .status.paid { background:#17683a; }
+    .status.unpaid { background:#79530a; }
+    label { display:grid; gap:.3rem; font-weight:700; }
+    select,input { width:100%; min-height:42px; border:1px solid #555; border-radius:9px; padding:.5rem .7rem; color:#fff; background:#292929; font:inherit; }
+    .field-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:.8rem; margin:.8rem 0; }
+    .product-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:.6rem; margin:1rem 0; }
+    .product-row { display:flex; align-items:center; justify-content:space-between; gap:.8rem; padding:.65rem; border:1px solid var(--border); border-radius:10px; }
+    .product-row input { width:86px; }
+    .flash { padding:.7rem 1rem; margin-bottom:1rem; border-radius:10px; background:#24452e; }
+    .flash.error { background:#572c2c; }
+    .empty { color:var(--muted); padding:.8rem 0; }
+    .button-row select { width:auto; min-width:115px; }
+    @media(max-width:560px) {
+      header { align-items:flex-start; flex-direction:column; }
+      .bill-head { align-items:flex-start; }
+      .bill-search { flex-wrap:wrap; }
+      .bill-search input { flex-basis:100%; }
+      .bill-search button,.bill-search a { flex:1; }
+    }
+  </style>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site-preferences.css') }}">
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1><i class="fas fa-file-invoice-dollar" style="color:var(--accent);"></i> बिलिंग</h1>
+      <p class="subtle">फूड ऑर्डर आणि रूम बुकिंगची बिले व्यवस्थापित करा, पेमेंट स्थिती बदला किंवा ग्राहकासाठी प्रिंट करा.</p>
+    </div>
+    <div class="top-actions">
+      <a class="button secondary" href="{{ url_for('owner_orders') }}">फूड ऑर्डर</a>
+      <a class="button secondary" href="{{ url_for('owner_settings') }}">सेटिंग्ज</a>
+    </div>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="flash {{ 'error' if category == 'error' else '' }}">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+  {% if room_billing_error %}
+    <div class="flash error">{{ room_billing_error }}</div>
+  {% endif %}
+
+  <section>
+    <div class="list-heading">
+      <h2><i class="fas fa-receipt"></i> बिलांची यादी</h2>
+      <span class="bill-count">{{ bills|length + room_bills|length }} दाखवले{% if not search_query %} · {{ unpaid_bill_count }} Unpaid{% endif %}</span>
+    </div>
+    <form class="bill-search" method="GET" action="{{ url_for('owner_billing') }}">
+      {% if selected_hotel %}<input type="hidden" name="hotel_id" value="{{ selected_hotel.hotel_id }}">{% endif %}
+      <input type="search" name="search" value="{{ search_query }}"
+        placeholder="Paid, बिल/बुकिंग #, टेबल/रूम, ग्राहक, फोन किंवा पदार्थ" aria-label="बिल शोधा">
+      <button type="submit"><i class="fas fa-search"></i> शोधा</button>
+      {% if search_query %}
+        <a href="{{ url_for('owner_billing', hotel_id=selected_hotel.hotel_id if selected_hotel else None) }}"><i class="fas fa-xmark"></i> साफ करा</a>
+      {% endif %}
+    </form>
+    {% for bill in bills %}
+      <article class="bill-card">
+        <div class="bill-head">
+          <div>
+            <strong>बिल #{{ bill.bill_id }}</strong>
+            <span class="status {{ bill.payment_status }}">{{ 'Paid' if bill.payment_status == 'paid' else 'Unpaid' }}</span>
+            <div class="bill-meta">{{ bill.hotel_name }} · टेबल {{ bill.table_number or '—' }} · {{ bill.customer_name }} · {{ bill.customer_phone }}</div>
+          </div>
+          <div class="bill-total">₹{{ bill.bill_total }} <span class="muted">(GST सहित)</span></div>
+        </div>
+        <details class="bill-details">
+          <summary>पदार्थ आणि GST तपशील</summary>
+          <div class="bill-lines">
+            {% for item in bill.bill_items %}
+              <div class="bill-line">
+                <span>{{ item.marathi_name }} × {{ item.qty }}</span>
+                <span>₹{{ item.price * item.qty }}</span>
+              </div>
+            {% else %}
+              <div class="empty">या बिलात पदार्थ नाहीत.</div>
+            {% endfor %}
+          </div>
+          <div class="tax-lines">
+            GSTIN: {{ bill.hotel_gstin }} · दर {{ bill.gst_rate }}% ·
+            करपात्र ₹{{ bill.bill_taxable }} ·
+            CGST ₹{{ bill.bill_cgst }} · SGST ₹{{ bill.bill_sgst }}
+            {% if bill.bill_igst %}· IGST ₹{{ bill.bill_igst }}{% endif %}
+          </div>
+        </details>
+        <form method="POST" action="{{ url_for('update_bill_payment', bill_id=bill.bill_id) }}" class="button-row">
+          {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+          <input type="hidden" name="return_to" value="billing">
+          {% if selected_hotel %}<input type="hidden" name="hotel_id" value="{{ selected_hotel.hotel_id }}">{% endif %}
+          {% if search_query %}<input type="hidden" name="search" value="{{ search_query }}">{% endif %}
+          <select name="payment_status" aria-label="पेमेंट स्थिती">
+            <option value="unpaid" {% if bill.payment_status != 'paid' %}selected{% endif %}>Unpaid</option>
+            <option value="paid" {% if bill.payment_status == 'paid' %}selected{% endif %}>Paid</option>
+          </select>
+          <button type="submit">पेमेंट स्थिती जतन करा</button>
+        </form>
+      </article>
+    {% else %}
+      <p class="empty">
+        {% if search_query %}शोधाशी जुळणारे बिल नाही.{% else %}सध्या Unpaid बिल नाही. जुन्या Paid बिलासाठी शोधा.{% endif %}
+      </p>
+    {% endfor %}
+  </section>
+
+  <section>
+    <div class="list-heading">
+      <h2><i class="fas fa-bed"></i> रूम बिले</h2>
+      <span class="bill-count">{{ room_bills|length }} दाखवले</span>
+    </div>
+    {% for bill in room_bills %}
+      <article class="bill-card">
+        <div class="bill-head">
+          <div>
+            <strong>रूम बिल #{{ bill.booking_id }}</strong>
+            <span class="status {{ bill.payment_status }}">{{ 'Paid' if bill.payment_status == 'paid' else 'Unpaid' }}</span>
+            <div class="bill-meta">{{ bill.hotel_name }} · रूम {{ bill.room_number }} · {{ bill.customer_name }} · {{ bill.customer_phone }}</div>
+            <div class="bill-meta">{{ bill.check_in_date.strftime('%d %b %Y') }} ते {{ bill.check_out_date.strftime('%d %b %Y') }} · {{ bill.nights }} रात्री</div>
+          </div>
+          <div class="bill-total">₹{{ bill.bill_total }} <span class="muted">(GST सहित)</span></div>
+        </div>
+        <details class="bill-details">
+          <summary>रूम आणि GST तपशील</summary>
+          <div class="bill-lines">
+            <div class="bill-line">
+              <span>रूम {{ bill.room_number }} · ₹{{ bill.price_per_night }} × {{ bill.nights }} रात्री</span>
+              <span>₹{{ bill.bill_total }}</span>
+            </div>
+          </div>
+          <div class="tax-lines">
+            GSTIN: {{ bill.hotel_gstin }} · दर {{ bill.gst_rate }}% ·
+            करपात्र ₹{{ bill.bill_taxable }} ·
+            CGST ₹{{ bill.bill_cgst }} · SGST ₹{{ bill.bill_sgst }}
+          </div>
+        </details>
+        <div class="button-row">
+          <a class="button secondary" href="{{ url_for('print_room_billing', booking_id=bill.booking_id) }}" target="_blank" rel="noopener">
+            <i class="fas fa-print"></i> ग्राहकासाठी बिल प्रिंट करा
+          </a>
+          <form method="POST" action="{{ url_for('update_room_bill_payment', booking_id=bill.booking_id) }}" class="button-row">
+            {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+            <select name="payment_status" aria-label="रूम बिल पेमेंट स्थिती">
+              <option value="unpaid" {% if bill.payment_status != 'paid' %}selected{% endif %}>Unpaid</option>
+              <option value="paid" {% if bill.payment_status == 'paid' %}selected{% endif %}>Paid</option>
+            </select>
+            <button type="submit">पेमेंट स्थिती जतन करा</button>
+          </form>
+        </div>
+      </article>
+    {% else %}
+      <p class="empty">
+        {% if search_query %}शोधाशी जुळणारे रूम बिल नाही.{% else %}सध्या Unpaid रूम बिल नाही.{% endif %}
+      </p>
+    {% endfor %}
+  </section>
+
+  <section id="manual-order">
+    <h2><i class="fas fa-plus-circle"></i> टेबलसाठी मॅन्युअल ऑर्डर</h2>
+    {% if hotels %}
+      <form method="GET" action="{{ url_for('owner_billing') }}">
+        <label>हॉटेल निवडा
+          <select name="hotel_id" onchange="this.form.submit()">
+            {% for hotel in hotels %}
+              <option value="{{ hotel.hotel_id }}" {% if selected_hotel and selected_hotel.hotel_id == hotel.hotel_id %}selected{% endif %}>{{ hotel.hotel_name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </form>
+      {% if selected_hotel %}
+        <form method="POST" action="{{ url_for('add_manual_table_order') }}">
+          {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+          <input type="hidden" name="hotel_id" value="{{ selected_hotel.hotel_id }}">
+          <div class="field-grid">
+            <label>टेबल क्रमांक
+              <select name="table_number" id="manualTableNumber" required>
+                {% for number in range(1, 31) %}
+                  <option value="{{ number }}">टेबल {{ number }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label>उघड्या बिलात जोडा (ऐच्छिक)
+              <select name="open_bill_id" id="manualOpenBill">
+                <option value="">नवीन बिल तयार करा</option>
+                {% for bill in open_bills if bill.hotel_id == selected_hotel.hotel_id %}
+                  <option value="{{ bill.bill_id }}" data-table="{{ bill.table_number }}">
+                    बिल #{{ bill.bill_id }} · टेबल {{ bill.table_number }} · {{ bill.customer_name }} · ₹{{ bill.bill_total }}
+                  </option>
+                {% endfor %}
+              </select>
+            </label>
+            <label>ग्राहकाचे नाव (नवीन बिलासाठी)
+              <input type="text" name="customer_name" maxlength="255">
+            </label>
+            <label>फोन नंबर (नवीन बिलासाठी)
+              <input type="tel" name="customer_phone" maxlength="16">
+            </label>
+          </div>
+          <p class="subtle">उघडे बिल निवडल्यास त्याच टेबल आणि ग्राहकाच्या बिलात पदार्थ जोडले जातील. काही निवडले नाही तर नवीन बिल तयार होईल.</p>
+          {% if products %}
+            <div class="product-list">
+              {% for product in products %}
+                <label class="product-row">
+                  <span>{{ product.marathi_name }}<br><small class="muted">{{ product.product_name }} · ₹{{ product.price }}</small></span>
+                  <input type="number" name="qty_{{ product.product_id }}" min="0" max="50" value="0" aria-label="{{ product.marathi_name }} प्रमाण">
+                </label>
+              {% endfor %}
+            </div>
+            <button type="submit">टेबल ऑर्डर जोडा</button>
+          {% else %}
+            <p class="empty">या हॉटेलसाठी पदार्थ उपलब्ध नाहीत.</p>
+          {% endif %}
+        </form>
+      {% endif %}
+    {% else %}
+      <p class="empty">मॅन्युअल ऑर्डरसाठी आधी हॉटेल जोडा.</p>
+    {% endif %}
+  </section>
+</main>
+<script>
+  const billSelect = document.getElementById('manualOpenBill');
+  const tableSelect = document.getElementById('manualTableNumber');
+  if (billSelect && tableSelect) {
+    billSelect.addEventListener('change', () => {
+      const option = billSelect.selectedOptions[0];
+      if (option.dataset.table) tableSelect.value = option.dataset.table;
+    });
+  }
+</script>
+</body>
+</html>

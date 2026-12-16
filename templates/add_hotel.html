@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <script src="{{ url_for('static', filename='js/site-preferences.js') }}"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
+  <meta name="theme-color" content="#e67e22">
+  <title>🍽️ {{ site_name }} | हॉटेल जोडा</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    /* ========== RESET & VARIABLES ========== */
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    :root {
+      --accent: #e67e22;
+      --accent-hover: #d35400;
+      --accent-soft: #fce9d8;
+      --accent-glow: rgba(230, 126, 34, 0.5);
+      --glass-bg: rgba(255, 255, 255, 0.08);
+      --glass-border: rgba(255, 255, 255, 0.18);
+      --glass-hover: rgba(255, 255, 255, 0.14);
+      --text-white: #ffffff;
+      --text-soft: rgba(255, 255, 255, 0.85);
+      --text-muted: rgba(255, 255, 255, 0.6);
+      --input-bg: rgba(255, 255, 255, 0.1);
+      --input-focus: rgba(255, 255, 255, 0.18);
+      --success: #51cf66;
+      --success-bg: rgba(81, 207, 102, 0.18);
+      --warning: #f1c40f;
+      --warning-bg: rgba(241, 196, 15, 0.18);
+      --danger: #ff6b6b;
+      --danger-bg: rgba(255, 107, 107, 0.18);
+      --info: #4dabf7;
+      --info-bg: rgba(77, 171, 247, 0.18);
+      --shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.5);
+      --radius: 24px;
+      --radius-sm: 16px;
+    }
+
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+
+    /* ========== BODY ========== */
+    body {
+      font-family: 'Baloo 2', 'Poppins', sans-serif;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      color: var(--text-white);
+      background: #0a0a0a;
+      position: relative;
+    }
+
+    /* ========== BACKGROUND ========== */
+    .bg-slideshow { position: fixed; inset: 0; z-index: 0; overflow: hidden; }
+    .bg-slide {
+      position: absolute; inset: 0;
+      background-size: cover; background-position: center;
+      opacity: 0; transition: opacity 2s ease-in-out;
+      will-change: opacity, transform;
+      animation: kenBurns 25s ease-in-out infinite alternate;
+    }
+    .bg-slide.active { opacity: 1; }
+    @keyframes kenBurns {
+      0% { transform: scale(1) translate(0, 0); }
+      50% { transform: scale(1.1) translate(-1%, -0.8%); }
+      100% { transform: scale(1.04) translate(0.8%, 1%); }
+    }
+    .bg-overlay {
+      position: fixed; inset: 0; z-index: 1;
+      background: linear-gradient(135deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.55) 50%, rgba(0,0,0,0.8) 100%);
+    }
+    .bg-grain {
+      position: fixed; inset: 0; z-index: 2; opacity: 0.05; pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* ========== APP WRAPPER ========== */
+    .app {
+      position: relative; z-index: 10;
+      display: flex; flex-direction: column;
+      min-height: 100vh; min-height: 100dvh;
+      max-width: 960px; margin: 0 auto;
+      padding: 1.2rem 1.2rem 3rem;
+      gap: 1.2rem;
+    }
+
+    /* ========== TOP BAR ========== */
+    .top-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 1rem; flex-wrap: wrap;
+      padding: 0.9rem 1.4rem;
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 44px; height: 44px;
+      background: linear-gradient(135deg, var(--accent) 0%, #f5b041 100%);
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem; color: white;
+      box-shadow: 0 6px 18px var(--accent-glow);
+    }
+    .brand-text h1 {
+      font-size: 1.25rem; font-weight: 800; line-height: 1.1;
+      letter-spacing: -0.3px;
+    }
+    .brand-text p {
+      font-size: 0.72rem; color: var(--text-muted); font-weight: 500;
+      letter-spacing: 0.3px;
+    }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .back-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 0.55rem 1rem;
+      border-radius: 40px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      color: var(--text-soft);
+      font-family: 'Baloo 2', sans-serif;
+      font-size: 0.82rem; font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    .back-btn:hover {
+      background: var(--glass-hover);
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: translateX(-3px);
+    }
+
+    /* ========== PAGE HEADER ========== */
+    .page-head {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 0.6rem;
+      margin-top: 0.4rem;
+    }
+    .page-head h2 {
+      font-size: 1.5rem; font-weight: 800;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .page-head h2 i { color: var(--accent); font-size: 1.2rem; }
+    .page-head .badge {
+      font-size: 0.75rem; padding: 0.3rem 0.9rem;
+      background: var(--accent-soft); color: var(--accent);
+      border-radius: 40px; font-weight: 700;
+      border: 1px solid rgba(230, 126, 34, 0.3);
+    }
+
+    /* ========== FORM CARD ========== */
+    .form-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius);
+      padding: 1.6rem 1.5rem;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+    .form-card::before {
+      content: ''; position: absolute; top: 0; left: -100%;
+      width: 100%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent);
+      animation: cardShine 8s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes cardShine {
+      0%, 100% { left: -100%; }
+      50% { left: 100%; }
+    }
+
+    .form-section-title {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 1rem; font-weight: 800;
+      color: var(--text-white);
+      margin-bottom: 1rem;
+      padding-bottom: 0.6rem;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.15);
+    }
+    .form-section-title i { color: var(--accent); font-size: 0.92rem; }
+    .form-section-title:not(:first-child) { margin-top: 1.4rem; }
+
+    /* ========== FORM GRID ========== */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    .form-grid .full { grid-column: 1 / -1; }
+    .form-grid .half { grid-column: span 1; }
+
+    .input-group {
+      display: flex; flex-direction: column; gap: 0.4rem;
+    }
+    .input-group label {
+      font-size: 0.78rem; font-weight: 700;
+      color: var(--text-soft);
+      letter-spacing: 0.3px;
+      padding-left: 4px;
+    }
+    .input-group label .req {
+      color: var(--danger);
+      margin-left: 3px;
+    }
+
+    .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .input-wrapper > i {
+      position: absolute;
+      left: 14px;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      pointer-events: none;
+      z-index: 2;
+      transition: color 0.25s ease;
+    }
+    .input-wrapper input,
+    .input-wrapper textarea {
+      width: 100%;
+      padding: 0.85rem 1rem 0.85rem 2.8rem;
+      font-family: 'Baloo 2', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--text-white);
+      background: var(--input-bg);
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px;
+      outline: none;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      backdrop-filter: blur(10px);
+    }
+    .input-wrapper input::placeholder,
+    .input-wrapper textarea::placeholder {
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+    .input-wrapper input:focus,
+    .input-wrapper textarea:focus {
+      background: var(--input-focus);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(230, 126, 34, 0.15);
+    }
+    .input-wrapper:focus-within > i { color: var(--accent); }
+
+    .input-wrapper textarea {
+      resize: vertical;
+      min-height: 80px;
+      font-family: 'Baloo 2', sans-serif;
+      padding-top: 0.85rem;
+    }
+
+    /* Error message */
+    .field-error {
+      display: none;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--danger);
+      padding-left: 4px;
+      margin-top: 2px;
+    }
+    .field-error.show { display: block; }
+    .input-wrapper input.error,
+    .input-wrapper textarea.error {
+      border-color: var(--danger);
+      background: rgba(255, 107, 107, 0.08);
+      animation: shake 0.4s ease;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    /* ========== FORM ACTIONS ========== */
+    .form-actions {
+      display: flex; gap: 0.7rem; flex-wrap: wrap;
+      margin-top: 1.6rem;
+      padding-top: 1.4rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .btn {
+      flex: 1;
+      min-width: 140px;
+      padding: 0.9rem 1.2rem;
+      border-radius: 14px;
+      font-family: 'Baloo 2', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      border: none;
+      letter-spacing: 0.3px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent) 0%, #f5b041 100%);
+      color: white;
+      box-shadow: 0 8px 24px rgba(230, 126, 34, 0.4), inset 0 1px 0 rgba(255,255,255,0.2);
+      position: relative; overflow: hidden;
+    }
+    .btn-primary::before {
+      content: ''; position: absolute; top: 0; left: -100%;
+      width: 100%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+      transition: left 0.6s ease;
+    }
+    .btn-primary:hover::before { left: 100%; }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 32px rgba(230, 126, 34, 0.55), inset 0 1px 0 rgba(255,255,255,0.2);
+    }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary:disabled {
+      opacity: 0.7; cursor: not-allowed; transform: none;
+    }
+
+    .btn-primary .btn-spinner {
+      width: 18px; height: 18px;
+      border: 2.5px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      display: none;
+    }
+    .btn-primary.loading .btn-spinner { display: block; }
+    .btn-primary.loading .btn-icon,
+    .btn-primary.loading .btn-text { display: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .btn-secondary {
+      background: var(--glass-bg);
+      color: var(--text-soft);
+      border: 1.5px solid var(--glass-border);
+      text-decoration: none;
+    }
+    .btn-secondary:hover {
+      background: var(--glass-hover);
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: translateY(-2px);
+    }
+    .btn-secondary:active { transform: scale(0.98); }
+
+    /* ========== FORM ERROR BANNER ========== */
+    .form-error {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 0.8rem 1rem;
+      background: var(--danger-bg);
+      border: 1px solid rgba(255, 107, 107, 0.4);
+      border-radius: 12px;
+      color: var(--danger);
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      animation: shake 0.4s ease;
+    }
+    .form-error.show { display: flex; }
+
+    /* ========== FOOTER NOTE ========== */
+    .form-foot {
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      display: flex; align-items: center; justify-content: center;
+      gap: 6px;
+      padding-top: 0.5rem;
+    }
+    .form-foot i { color: var(--accent); font-size: 0.68rem; }
+
+    /* ========== TOAST ========== */
+    .toast {
+      position: fixed; top: 2rem; left: 50%;
+      transform: translateX(-50%) translateY(-120px);
+      background: rgba(81, 207, 102, 0.95);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: white; padding: 0.85rem 1.8rem;
+      border-radius: 40px; font-weight: 700; font-size: 0.9rem;
+      display: flex; align-items: center; gap: 10px;
+      z-index: 300;
+      box-shadow: 0 12px 40px rgba(81, 207, 102, 0.4);
+      transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+      white-space: nowrap; max-width: 90vw;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.error {
+      background: rgba(255, 107, 107, 0.95);
+      box-shadow: 0 12px 40px rgba(255, 107, 107, 0.4);
+    }
+
+    /* ========== RESPONSIVE ========== */
+    @media (max-width: 720px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .form-grid .half { grid-column: 1 / -1; }
+    }
+
+    @media (max-width: 600px) {
+      .app { padding: 0.9rem 0.9rem 2rem; gap: 0.9rem; }
+      .top-bar { padding: 0.75rem 1rem; }
+      .brand-text h1 { font-size: 1.05rem; }
+      .brand-text p { font-size: 0.65rem; }
+      .back-btn { padding: 0.45rem 0.8rem; font-size: 0.72rem; }
+      .page-head h2 { font-size: 1.2rem; }
+      .form-card { padding: 1.2rem 1rem; }
+      .input-wrapper input,
+      .input-wrapper textarea { padding: 0.75rem 0.9rem 0.75rem 2.5rem; font-size: 0.88rem; }
+      .input-wrapper > i { left: 12px; font-size: 0.85rem; }
+      .input-group label { font-size: 0.72rem; }
+      .btn { padding: 0.8rem 1rem; font-size: 0.85rem; min-width: 120px; }
+    }
+
+    @media (max-width: 380px) {
+      .form-card { padding: 1rem 0.8rem; border-radius: 20px; }
+      .form-actions { flex-direction: column; }
+      .btn { width: 100%; }
+    }
+
+    ::-webkit-scrollbar { width: 7px; }
+    ::-webkit-scrollbar-track { background: rgba(255,255,255,0.04); }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 8px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bg-slide, .form-card::before, .toast { animation: none; transition: none; }
+    }
+  </style>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site-preferences.css') }}">
+</head>
+<body>
+
+  <!-- ========== BACKGROUND ========== -->
+  <div class="bg-slideshow" id="bgSlideshow"></div>
+  <div class="bg-overlay"></div>
+  <div class="bg-grain"></div>
+
+  <!-- ========== APP ========== -->
+  <div class="app">
+
+    <!-- ========== TOP BAR ========== -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-icon"><i class="fas fa-utensils"></i></div>
+        <div class="brand-text">
+          <h1>{{ site_name }}</h1>
+          <p><i class="fas fa-crown" style="color:var(--accent);font-size:0.6rem;"></i> मालक डॅशबोर्ड</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <a href="/owner/profile" class="back-btn">
+          <i class="fas fa-arrow-left"></i>
+          परत
+        </a>
+      </div>
+    </header>
+
+    <!-- ========== PAGE HEADER ========== -->
+    <div class="page-head">
+      <h2><i class="fas fa-hotel"></i> नवीन हॉटेल जोडा</h2>
+      <span class="badge">नवीन नोंद</span>
+    </div>
+
+    <!-- ========== FORM CARD ========== -->
+    <div class="form-card">
+
+      <!-- Error banner -->
+      <div class="form-error" id="formError" role="alert" aria-live="polite">
+        <i class="fas fa-circle-exclamation"></i>
+        <span id="formErrorText">कृपया सर्व आवश्यक माहिती भरा.</span>
+      </div>
+
+      <form id="addHotelForm" novalidate autocomplete="off">
+
+        <!-- ===== BASIC INFO ===== -->
+        <div class="form-section-title">
+          <i class="fas fa-circle-info"></i> मूलभूत माहिती
+        </div>
+
+        <div class="form-grid">
+          <!-- hotel_name -->
+          <div class="input-group full">
+            <label for="hotel_name">हॉटेलचे नाव <span class="req">*</span></label>
+            <div class="input-wrapper">
+              <input type="text" id="hotel_name" name="hotel_name" placeholder="उदा. स्वाद हॉटेल — कोरेगाव" maxlength="255" required>
+              <i class="fas fa-hotel"></i>
+            </div>
+            <span class="field-error" data-error-for="hotel_name">कृपया हॉटेलचे नाव भरा.</span>
+          </div>
+
+          <!-- gstno -->
+          <div class="input-group full">
+            <label for="gstno">GST नंबर <span class="req">*</span></label>
+            <div class="input-wrapper">
+              <input type="text" id="gstno" name="gstno" placeholder="उदा. 27ABCDE1234F1Z5" maxlength="20" required style="text-transform:uppercase;letter-spacing:0.5px;">
+              <i class="fas fa-file-invoice"></i>
+            </div>
+            <span class="field-error" data-error-for="gstno">कृपया वैध GST नंबर भरा (15 अक्षरे).</span>
+          </div>
+        </div>
+
+        <!-- ===== ADDRESS ===== -->
+        <div class="form-section-title">
+          <i class="fas fa-location-dot"></i> पत्ता
+        </div>
+
+        <div class="form-grid">
+          <!-- address -->
+          <div class="input-group full">
+            <label for="address">पत्ता <span class="req">*</span></label>
+            <div class="input-wrapper">
+              <textarea id="address" name="address" placeholder="उदा. प्लॉट नं. १२, गल्ली क्र. ३, कोरेगाव पार्क" maxlength="255" required></textarea>
+              <i class="fas fa-map"></i>
+            </div>
+            <span class="field-error" data-error-for="address">कृपया पत्ता भरा.</span>
+          </div>
+
+          <!-- street -->
+          <div class="input-group half">
+            <label for="street">रस्ता / गल्ली <span class="req">*</span></label>
+            <div class="input-wrapper">
+              <input type="text" id="street" name="street" placeholder="उदा. कोरेगाव पार्क" maxlength="255" required>
+              <i class="fas fa-road"></i>
+            </div>
+            <span class="field-error" data-error-for="street">कृपया रस्ता भरा.</span>
+          </div>
+
+          <!-- landmark -->
+          <div class="input-group half">
+            <label for="landmark">जवळची खूण <span class="req">*</span></label>
+            <div class="input-wrapper">
+              <input type="text" id="landmark" name="landmark" placeholder="उदा. जवळचे मेट्रो स्टेशन" maxlength="255" required>
+              <i class="fas fa-map-pin"></i>
+            </div>
+            <span class="field-error" data-error-for="landmark">कृपया जवळची खूण भरा.</span>
+          </div>
+
+          <!-- city -->
+          <div class="input-group half">
+            <label for="city">शहर <span class="req">*</span></label>
+            <div class="input-wrapper">
+              <input type="text" id="city" name="city" placeholder="उदा. पुणे" maxlength="255" required>
+              <i class="fas fa-city"></i>
+            </div>
+            <span class="field-error" data-error-for="city">कृपया शहर भरा.</span>
+          </div>
+
+          <!-- state -->
+          <div class="input-group half">
+            <label for="state">राज्य <span class="req">*</span></label>
+            <div class="input-wrapper">
+              <input type="text" id="state" name="state" placeholder="उदा. महाराष्ट्र" maxlength="255" required>
+              <i class="fas fa-flag"></i>
+            </div>
+            <span class="field-error" data-error-for="state">कृपया राज्य भरा.</span>
+          </div>
+
+          <!-- pincode -->
+          <div class="input-group half">
+            <label for="pincode">पिनकोड <span class="req">*</span></label>
+            <div class="input-wrapper">
+              <input type="tel" id="pincode" name="pincode" placeholder="उदा. 411001" maxlength="6" inputmode="numeric" required>
+              <i class="fas fa-mail-bulk"></i>
+            </div>
+            <span class="field-error" data-error-for="pincode">कृपया 6-अंकी पिनकोड भरा.</span>
+          </div>
+        </div>
+
+        <!-- ===== LOCATION ===== -->
+        <div class="form-section-title">
+          <i class="fas fa-map-location-dot"></i> लोकेशन
+        </div>
+
+        <div class="form-grid">
+          <!-- gmaplink -->
+          <div class="input-group full">
+            <label for="gmaplink">Google Maps लिंक <span class="req">*</span></label>
+            <div class="input-wrapper">
+              <input type="url" id="gmaplink" name="gmaplink" placeholder="उदा. https://maps.google.com/?q=..." maxlength="255" required>
+              <i class="fas fa-map-location-dot"></i>
+            </div>
+            <span class="field-error" data-error-for="gmaplink">कृपया वैध Google Maps लिंक भरा.</span>
+          </div>
+        </div>
+
+        <!-- ===== FORM ACTIONS ===== -->
+        <div class="form-actions">
+          <a href="/owner/profile" class="btn btn-secondary">
+            <i class="fas fa-xmark"></i>
+            रद्द करा
+          </a>
+          <button type="submit" class="btn btn-primary" id="submitBtn">
+            <span class="btn-spinner"></span>
+            <i class="fas fa-plus btn-icon"></i>
+            <span class="btn-text">हॉटेल जोडा</span>
+          </button>
+        </div>
+
+      </form>
+    </div>
+
+    <!-- ========== FOOTER NOTE ========== -->
+    <div class="form-foot">
+      <i class="fas fa-shield-halved"></i>
+      <span>सुरक्षित फॉर्म · {{ site_name }}</span>
+    </div>
+
+  </div>
+
+  <!-- ========== TOAST ========== -->
+  <div class="toast" id="toast">
+    <i class="fas fa-circle-check"></i>
+    <span id="toastText">यशस्वी!</span>
+  </div>
+
+  <script>
+    // ============================================================
+    // 🖼️ BACKGROUND SLIDESHOW
+    // ============================================================
+    const bgImages = [
+      'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1600&q=80',
+      'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1600&q=80',
+      'https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?w=1600&q=80',
+      'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1600&q=80',
+      'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=1600&q=80'
+    ];
+    const bgContainer = document.getElementById('bgSlideshow');
+    bgImages.forEach((src, i) => {
+      const div = document.createElement('div');
+      div.className = 'bg-slide' + (i === 0 ? ' active' : '');
+      div.style.backgroundImage = `url('${src}')`;
+      bgContainer.appendChild(div);
+    });
+    let currentBg = 0;
+    setInterval(() => {
+      const slides = bgContainer.querySelectorAll('.bg-slide');
+      slides[currentBg].classList.remove('active');
+      currentBg = (currentBg + 1) % slides.length;
+      slides[currentBg].classList.add('active');
+    }, 6000);
+
+    // ============================================================
+    // 🍞 TOAST
+    // ============================================================
+    let toastTimer;
+    const toastEl = document.getElementById('toast');
+    const toastTextEl = document.getElementById('toastText');
+    function showToast(msg, isError = false) {
+      toastTextEl.textContent = msg;
+      toastEl.classList.toggle('error', isError);
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2500);
+    }
+
+    // ============================================================
+    // 🎯 FORM ELEMENTS
+    // ============================================================
+    const form        = document.getElementById('addHotelForm');
+    const submitBtn   = document.getElementById('submitBtn');
+    const formError   = document.getElementById('formError');
+    const formErrorText = document.getElementById('formErrorText');
+
+    // Map of field names → validation rules
+    const rules = {
+      hotel_name: { required: true, maxLen: 255 },
+      gstno:      { required: true, maxLen: 20, pattern: /^[A-Z0-9]{15}$/i, patternMsg: 'GST नंबर 15 अक्षरे असावा (अक्षरे + अंक).' },
+      address:    { required: true, maxLen: 255 },
+      street:     { required: true, maxLen: 255 },
+      landmark:   { required: true, maxLen: 255 },
+      city:       { required: true, maxLen: 255 },
+      state:      { required: true, maxLen: 255 },
+      pincode:    { required: true, pattern: /^\d{6}$/, patternMsg: 'पिनकोड 6 अंकी असावा.' },
+      gmaplink:   { required: true, maxLen: 255, pattern: /^https?:\/\/.+/i, patternMsg: 'Google Maps लिंक http(s):// ने सुरू व्हायला हवी.' }
+    };
+
+    function setFieldError(name, message) {
+      const input = document.getElementById(name);
+      const errorEl = document.querySelector(`[data-error-for="${name}"]`);
+      if (input) input.classList.add('error');
+      if (errorEl) {
+        if (message) errorEl.textContent = message;
+        errorEl.classList.add('show');
+      }
+    }
+
+    function clearFieldError(name) {
+      const input = document.getElementById(name);
+      const errorEl = document.querySelector(`[data-error-for="${name}"]`);
+      if (input) input.classList.remove('error');
+      if (errorEl) errorEl.classList.remove('show');
+    }
+
+    function validateField(name) {
+      const rule = rules[name];
+      const input = document.getElementById(name);
+      if (!rule || !input) return true;
+      const value = input.value.trim();
+
+      if (rule.required && !value) {
+        setFieldError(name, 'हे फील्ड आवश्यक आहे.');
+        return false;
+      }
+      if (rule.maxLen && value.length > rule.maxLen) {
+        setFieldError(name, `जास्तीत जास्त ${rule.maxLen} अक्षरे.`);
+        return false;
+      }
+      if (rule.pattern && !rule.pattern.test(value)) {
+        setFieldError(name, rule.patternMsg || 'चुकीचे स्वरूप.');
+        return false;
+      }
+      clearFieldError(name);
+      return true;
+    }
+
+    function validateAll() {
+      let ok = true;
+      Object.keys(rules).forEach(name => {
+        if (!validateField(name)) ok = false;
+      });
+      return ok;
+    }
+
+    // Real-time validation on blur
+    Object.keys(rules).forEach(name => {
+      const input = document.getElementById(name);
+      if (!input) return;
+      input.addEventListener('blur', () => validateField(name));
+      input.addEventListener('input', () => {
+        // Clear error as user types
+        if (input.classList.contains('error')) clearFieldError(name);
+      });
+    });
+
+    // Pincode: only digits
+    document.getElementById('pincode').addEventListener('input', (e) => {
+      e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+    });
+
+    // GST: uppercase
+    document.getElementById('gstno').addEventListener('input', (e) => {
+      e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15);
+    });
+
+    // ============================================================
+    // 🚀 SUBMIT
+    // ============================================================
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      formError.classList.remove('show');
+
+      if (!validateAll()) {
+        formErrorText.textContent = 'कृपया सर्व आवश्यक माहिती योग्यरित्या भरा.';
+        formError.classList.add('show');
+        showToast('कृपया सर्व फील्ड भरा', true);
+        // Scroll to first error
+        const firstError = form.querySelector('.error');
+        if (firstError) firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+
+      // Build payload matching the `hotels` table columns
+      const payload = {
+        hotel_name: document.getElementById('hotel_name').value.trim(),
+        gstno:      document.getElementById('gstno').value.trim().toUpperCase(),
+        address:    document.getElementById('address').value.trim(),
+        street:     document.getElementById('street').value.trim(),
+        landmark:   document.getElementById('landmark').value.trim(),
+        city:       document.getElementById('city').value.trim(),
+        state:      document.getElementById('state').value.trim(),
+        pincode:    parseInt(document.getElementById('pincode').value, 10),
+        gmaplink:   document.getElementById('gmaplink').value.trim()
+        // userid is set server-side from the logged-in owner's session
+      };
+
+      submitBtn.classList.add('loading');
+      submitBtn.disabled = true;
+
+      try {
+        const res = await fetch('/owner/hotels/new', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (res.ok && data.success) {
+          showToast('हॉटेल यशस्वीरित्या जोडले! 🎉');
+          setTimeout(() => {
+            window.location.href = '/owner/profile';
+          }, 900);
+        } else {
+          // Server returned an error — show friendly message
+          const msg = data.message || 'हॉटेल जोडता आले नाही. कृपया पुन्हा प्रयत्न करा.';
+          formErrorText.textContent = msg;
+          formError.classList.add('show');
+          showToast(msg, true);
+        }
+      } catch (err) {
+        // Network error
+        formErrorText.textContent = 'नेटवर्क त्रुटी. कृपया तुमचे इंटरनेट तपासा.';
+        formError.classList.add('show');
+        showToast('नेटवर्क त्रुटी', true);
+      } finally {
+        submitBtn.classList.remove('loading');
+        submitBtn.disabled = false;
+      }
+    });
+
+    // ============================================================
+    // 🚀 INIT
+    // ============================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      console.log('✅ हॉटेल जोडा फॉर्म लोड झाला');
+    });
+  </script>
+</body>
+</html>

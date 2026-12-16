@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <script src="{{ url_for('static', filename='js/site-preferences.js') }}"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
+  <meta name="theme-color" content="#e67e22">
+  <title>🍽️ स्वाद | हॉटेल डॅशबोर्ड</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    :root {
+      --accent:#e67e22; --accent-hover:#d35400; --accent-glow:rgba(230,126,34,.5);
+      --glass-bg:rgba(255,255,255,.12); --glass-border:rgba(255,255,255,.25);
+      --text-white:#fff; --text-soft:rgba(255,255,255,.85); --text-muted:rgba(255,255,255,.65);
+      --input-bg:rgba(255,255,255,.1); --input-focus:rgba(255,255,255,.18);
+      --error:#ff6b6b; --success:#51cf66; --warning:#f1c40f; --info:#4dabf7;
+      --purple:#a78bfa; --pink:#f472b6; --teal:#2dd4bf;
+    }
+    html { scroll-behavior:smooth; -webkit-text-size-adjust:100%; }
+    body {
+      font-family:'Baloo 2','Poppins',sans-serif;
+      min-height:100vh; min-height:100dvh;
+      overflow-x:hidden; overflow-y:auto;
+      color:var(--text-white); background:#0a0a0a; position:relative;
+      padding-bottom:40px;
+    }
+
+    /* ===== BACKGROUND ===== */
+    .bg-slideshow { position:fixed; inset:0; z-index:0; overflow:hidden; }
+    .bg-slide {
+      position:absolute; inset:0; background-size:cover; background-position:center;
+      opacity:0; transition:opacity 2s ease-in-out; will-change:opacity,transform;
+      animation:kenBurns 20s ease-in-out infinite alternate;
+    }
+    .bg-slide.active { opacity:1; }
+    @keyframes kenBurns {
+      0% { transform:scale(1) translate(0,0); }
+      50% { transform:scale(1.12) translate(-1.5%,-1%); }
+      100% { transform:scale(1.05) translate(1%,1.5%); }
+    }
+    .bg-overlay {
+      position:fixed; inset:0; z-index:1;
+      background:linear-gradient(135deg,rgba(0,0,0,.82) 0%,rgba(0,0,0,.65) 50%,rgba(0,0,0,.9) 100%);
+    }
+    .bg-grain {
+      position:fixed; inset:0; z-index:2; opacity:.06; pointer-events:none;
+      background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* ===== APP BAR ===== */
+    .app-bar {
+      position:sticky; top:0; z-index:100;
+      background:rgba(20,20,20,.75);
+      backdrop-filter:blur(20px) saturate(180%);
+      -webkit-backdrop-filter:blur(20px) saturate(180%);
+      border-bottom:1px solid rgba(255,255,255,.1);
+      padding:.75rem 1.2rem;
+      display:flex; align-items:center; justify-content:space-between; gap:1rem;
+    }
+    .app-bar-left { display:flex; align-items:center; gap:12px; }
+    .app-bar-logo {
+      font-size:1.4rem; font-weight:800; color:var(--text-white);
+      display:flex; align-items:center; gap:8px; letter-spacing:-.5px;
+    }
+    .app-bar-logo i { color:var(--accent); font-size:1.3rem; filter:drop-shadow(0 3px 6px var(--accent-glow)); }
+    .app-bar-right { display:flex; align-items:center; gap:10px; }
+    .back-btn {
+      display:flex; align-items:center; gap:6px;
+      color:var(--text-soft); text-decoration:none;
+      font-size:.82rem; font-weight:600;
+      padding:.45rem .95rem;
+      background:rgba(255,255,255,.1);
+      border:1px solid rgba(255,255,255,.2);
+      border-radius:40px; transition:all .3s ease;
+      font-family:'Baloo 2',sans-serif; cursor:pointer;
+    }
+    .back-btn:hover { background:rgba(255,255,255,.2); transform:translateX(-3px); }
+
+    /* ===== DASHBOARD HEADER ===== */
+    .dash-header {
+      position:relative; z-index:10;
+      max-width:1600px; margin:0 auto;
+      padding:1rem 1.2rem .5rem;
+      display:flex; align-items:center; justify-content:space-between;
+      gap:1rem; flex-wrap:wrap;
+    }
+    .dash-title h1 {
+      font-size:1.5rem; font-weight:800;
+      display:flex; align-items:center; gap:10px;
+      text-shadow:0 4px 20px rgba(0,0,0,.4);
+    }
+    .dash-title h1 i { color:var(--accent); font-size:1.3rem; }
+    .dash-title p { font-size:.82rem; color:var(--text-soft); font-weight:500; margin-top:.1rem; }
+
+    /* Hotel dropdown */
+    .hotel-selector {
+      display:flex; align-items:center; gap:10px;
+      background:var(--glass-bg);
+      backdrop-filter:blur(20px) saturate(180%);
+      -webkit-backdrop-filter:blur(20px) saturate(180%);
+      border:1px solid var(--glass-border);
+      border-radius:14px;
+      padding:.5rem .8rem;
+      box-shadow:0 8px 24px rgba(0,0,0,.25);
+      transition:all .3s ease;
+    }
+    .hotel-selector:hover { border-color:var(--accent); }
+    .hotel-selector > i {
+      color:var(--accent); font-size:1.1rem;
+      filter:drop-shadow(0 2px 6px var(--accent-glow));
+    }
+    .hotel-selector label {
+      font-size:.72rem; color:var(--text-muted);
+      font-weight:600; text-transform:uppercase;
+      letter-spacing:.3px;
+      display:block; line-height:1;
+      margin-bottom:.15rem;
+    }
+    .hotel-selector select {
+      background:transparent;
+      border:none;
+      color:var(--text-white);
+      font-family:'Baloo 2',sans-serif;
+      font-size:.95rem; font-weight:700;
+      cursor:pointer;
+      outline:none;
+      padding:0;
+      min-width:170px;
+      appearance:none;
+      -webkit-appearance:none;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat:no-repeat;
+      background-position:right center;
+      padding-right:1.4rem;
+    }
+    .hotel-selector select option { background:#2a2a2a; color:#fff; }
+
+    /* ===== MAIN DASHBOARD GRID ===== */
+    .dashboard {
+      position:relative; z-index:10;
+      max-width:1600px;
+      margin:0 auto;
+      padding:1rem 1.2rem 1.5rem;
+      padding-bottom:max(1.5rem,env(safe-area-inset-bottom));
+      display:grid;
+      grid-template-columns:repeat(12,minmax(0,1fr));
+      gap:.9rem;
+      grid-auto-rows:auto;
+      align-items:stretch;
+    }
+
+    /* ===== CARD BASE ===== */
+    .card {
+      background:var(--glass-bg);
+      backdrop-filter:blur(20px) saturate(180%);
+      -webkit-backdrop-filter:blur(20px) saturate(180%);
+      border:1px solid var(--glass-border);
+      border-radius:18px;
+      padding:1rem;
+      box-shadow:0 12px 30px rgba(0,0,0,.25);
+      transition:all .3s ease;
+      position:relative;
+      animation:cardIn .5s ease backwards;
+      display:flex; flex-direction:column;
+      min-width:0;
+    }
+    .card:hover { box-shadow:0 18px 40px rgba(0,0,0,.35); border-color:rgba(255,255,255,.35); }
+    @keyframes cardIn {
+      from { opacity:0; transform:translateY(15px); }
+      to { opacity:1; transform:translateY(0); }
+    }
+
+    .card-header {
+      display:flex; align-items:center; justify-content:space-between;
+      margin-bottom:.8rem;
+      gap:.5rem;
+      flex-wrap:wrap;
+    }
+    .card-title {
+      font-size:.9rem; font-weight:800;
+      color:var(--text-white);
+      display:flex; align-items:center; gap:7px;
+      letter-spacing:.2px;
+    }
+    .card-title i { color:var(--accent); font-size:.9rem; }
+    .card-subtitle {
+      font-size:.72rem; color:var(--text-muted);
+      font-weight:500;
+    }
+
+    /* ===== KPI CARDS (SPANS) ===== */
+    .kpi-card {
+      grid-column:span 3;
+      padding:1rem;
+      display:flex; align-items:center; gap:.9rem;
+      min-width:0;
+    }
+    .kpi-icon {
+      width:48px; height:48px;
+      border-radius:14px;
+      display:flex; align-items:center; justify-content:center;
+      font-size:1.3rem;
+      flex-shrink:0;
+      background:rgba(230,126,34,.2); color:var(--accent);
+      position:relative;
+      overflow:hidden;
+    }
+    .kpi-icon::after {
+      content:'';
+      position:absolute; inset:0;
+      background:radial-gradient(circle at top right,rgba(255,255,255,.2),transparent 60%);
+    }
+    .kpi-icon.green { background:rgba(81,207,102,.2); color:var(--success); }
+    .kpi-icon.blue { background:rgba(77,171,247,.2); color:var(--info); }
+    .kpi-icon.yellow { background:rgba(241,196,15,.2); color:var(--warning); }
+    .kpi-icon.purple { background:rgba(167,139,250,.2); color:var(--purple); }
+    .kpi-icon.pink { background:rgba(244,114,182,.2); color:var(--pink); }
+    .kpi-icon.teal { background:rgba(45,212,191,.2); color:var(--teal); }
+
+    .kpi-info { min-width:0; flex:1; }
+    .kpi-info .label {
+      font-size:.68rem; color:var(--text-muted);
+      font-weight:600; text-transform:uppercase;
+      letter-spacing:.4px;
+      margin-bottom:.2rem;
+    }
+    .kpi-info .value {
+      font-size:1.5rem; font-weight:800;
+      color:var(--text-white);
+      line-height:1.1;
+      letter-spacing:-.5px;
+      overflow-wrap:anywhere;
+    }
+    .kpi-info .delta {
+      font-size:.7rem; font-weight:600;
+      display:flex; align-items:center; gap:3px;
+      margin-top:.2rem;
+      flex-wrap:wrap;
+    }
+    .delta.up { color:var(--success); }
+    .delta.down { color:var(--error); }
+    .delta.flat { color:var(--text-muted); }
+    .delta i { font-size:.65rem; }
+
+    /* ===== CHART CARDS ===== */
+    .chart-card { grid-column:span 6; min-height:260px; }
+    .chart-card.wide { grid-column:span 8; }
+    .chart-card.narrow { grid-column:span 4; }
+    .chart-card.full { grid-column:span 12; }
+    .card-chart-scroll {
+      display:flex; flex:1 1 auto; min-width:0; max-width:100%;
+    }
+
+    /* Donut chart */
+    .donut-wrap {
+      display:flex; align-items:center; justify-content:center;
+      gap:1rem; flex:1;
+      padding:.5rem 0;
+      flex-wrap:wrap;
+    }
+    .donut-chart {
+      width:150px; height:150px;
+      flex-shrink:0;
+      border-radius:50%;
+      position:relative;
+      background:conic-gradient(
+        var(--accent) 0deg var(--seg1, 0deg),
+        var(--info) var(--seg1, 0deg) var(--seg2, 0deg),
+        var(--warning) var(--seg2, 0deg) var(--seg3, 0deg),
+        var(--purple) var(--seg3, 0deg) 360deg
+      );
+      box-shadow:0 8px 24px rgba(0,0,0,.3);
+      transition:transform .3s ease;
+    }
+    .donut-chart:hover { transform:scale(1.03); }
+    .donut-chart.empty { background:#343434; }
+    .donut-chart::after {
+      content:'';
+      position:absolute; inset:22%;
+      background:#1a1a1a;
+      border-radius:50%;
+      box-shadow:inset 0 4px 12px rgba(0,0,0,.5);
+    }
+    .donut-center {
+      position:absolute; inset:0;
+      display:flex; flex-direction:column;
+      align-items:center; justify-content:center;
+      z-index:2;
+      pointer-events:none;
+    }
+    .donut-center .big {
+      font-size:1.3rem; font-weight:800;
+      color:var(--text-white);
+      line-height:1;
+    }
+    .donut-center .small {
+      font-size:.65rem; color:var(--text-muted);
+      font-weight:600; text-transform:uppercase;
+      letter-spacing:.3px;
+      margin-top:.15rem;
+    }
+
+    .donut-legend {
+      display:flex; flex-direction:column; gap:.5rem;
+      min-width:110px;
+    }
+    .legend-item {
+      display:flex; align-items:center; gap:.6rem;
+      font-size:.78rem; font-weight:600;
+      color:var(--text-soft);
+    }
+    .legend-dot {
+      width:10px; height:10px;
+      border-radius:3px;
+      flex-shrink:0;
+    }
+    .legend-item .legend-value {
+      margin-left:auto;
+      font-weight:800;
+      color:var(--text-white);
+      font-size:.82rem;
+    }
+
+    /* Bar chart */
+    .bar-chart {
+      display:flex; align-items:flex-end;
+      justify-content:space-around;
+      gap:.5rem;
+      flex:0 0 auto;
+      height:200px;
+      min-height:200px;
+      padding:1.5rem 0 .3rem;
+      position:relative;
+    }
+    .bar-col {
+      display:flex; flex-direction:column;
+      align-items:center;
+      gap:.4rem;
+      flex:1;
+      height:100%;
+      min-width:0;
+      justify-content:flex-end;
+    }
+    .bar-track {
+      width:100%;
+      height:150px;
+      display:flex;
+      align-items:flex-end;
+      justify-content:center;
+      position:relative;
+    }
+    .bar {
+      width:100%;
+      max-width:40px;
+      height:var(--h,50%);
+      border-radius:8px 8px 4px 4px;
+      background:linear-gradient(180deg,var(--accent) 0%,#f5b041 100%);
+      position:relative;
+      transition:all .3s ease;
+      animation:barGrow .8s cubic-bezier(.16,1,.3,1) backwards;
+      box-shadow:0 4px 12px rgba(230,126,34,.3);
+      cursor:pointer;
+    }
+    .bar:hover { filter:brightness(1.15); }
+    .bar.bar2 { background:linear-gradient(180deg,var(--info) 0%,#74c0fc 100%); box-shadow:0 4px 12px rgba(77,171,247,.3); }
+    .bar.bar3 { background:linear-gradient(180deg,var(--success) 0%,#8ce99a 100%); box-shadow:0 4px 12px rgba(81,207,102,.3); }
+    .bar.bar4 { background:linear-gradient(180deg,var(--purple) 0%,#c4b5fd 100%); box-shadow:0 4px 12px rgba(167,139,250,.3); }
+    .bar.bar5 { background:linear-gradient(180deg,var(--pink) 0%,#f9a8d4 100%); box-shadow:0 4px 12px rgba(244,114,182,.3); }
+    @keyframes barGrow {
+      from { height:0 !important; }
+      to { height:var(--h); }
+    }
+    .bar-label {
+      font-size:.68rem; color:var(--text-muted);
+      font-weight:600;
+      text-align:center;
+      line-height:1.2;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      max-width:100%;
+    }
+    .bar-value {
+      position:absolute; top:-18px; left:50%;
+      transform:translateX(-50%);
+      font-size:.68rem; font-weight:800;
+      color:var(--text-white);
+      white-space:nowrap;
+    }
+
+    /* Line chart (SVG) */
+    .line-chart {
+      flex:1;
+      position:relative;
+      min-height:140px;
+      width:100%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+    .line-chart svg { width:100%; height:100%; overflow:visible; }
+    .line-chart .grid-line {
+      stroke:rgba(255,255,255,.1);
+      stroke-width:1;
+      stroke-dasharray:3 3;
+    }
+    .line-chart .axis-label {
+      fill:var(--text-muted);
+      font-size:9px;
+      font-weight:600;
+      font-family:'Poppins',sans-serif;
+    }
+    .line-chart .line-path {
+      fill:none;
+      stroke:var(--accent);
+      stroke-width:2.5;
+      stroke-linecap:round;
+      stroke-linejoin:round;
+      stroke-dasharray:1000;
+      stroke-dashoffset:1000;
+      animation:drawLine 1.5s ease forwards;
+    }
+    .line-chart .area-path {
+      fill:url(#areaGradient);
+      opacity:.4;
+    }
+    .line-chart .data-point {
+      fill:var(--accent);
+      stroke:#fff;
+      stroke-width:2;
+    }
+    .line-chart .data-point:hover { r:5; }
+    @keyframes drawLine {
+      to { stroke-dashoffset:0; }
+    }
+
+    /* Horizontal progress bars */
+    .progress-list {
+      display:flex; flex-direction:column; gap:.7rem;
+      flex:1;
+      justify-content:center;
+    }
+    .progress-item { display:flex; flex-direction:column; gap:.3rem; }
+    .progress-top {
+      display:flex; justify-content:space-between;
+      font-size:.78rem; font-weight:600;
+    }
+    .progress-top .name { color:var(--text-soft); }
+    .progress-top .value { color:var(--text-white); font-weight:800; }
+    .progress-bar {
+      height:8px;
+      background:rgba(255,255,255,.1);
+      border-radius:10px;
+      overflow:hidden;
+      position:relative;
+    }
+    .progress-fill {
+      height:100%;
+      border-radius:10px;
+      background:linear-gradient(90deg,var(--accent),#f5b041);
+      width:0;
+      animation:fillBar 1s cubic-bezier(.16,1,.3,1) forwards;
+      transition:width .5s ease;
+    }
+    .progress-fill.fill2 { background:linear-gradient(90deg,var(--info),#74c0fc); }
+    .progress-fill.fill3 { background:linear-gradient(90deg,var(--success),#8ce99a); }
+    .progress-fill.fill4 { background:linear-gradient(90deg,var(--purple),#c4b5fd); }
+    .progress-fill.fill5 { background:linear-gradient(90deg,var(--pink),#f9a8d4); }
+    @keyframes fillBar {
+      from { width:0; }
+      to { width:var(--w); }
+    }
+
+    /* Recent orders list */
+    .recent-list {
+      display:flex; flex-direction:column; gap:.5rem;
+      flex:1; overflow-y:auto;
+      max-height:220px;
+      padding-right:.3rem;
+    }
+    .recent-list::-webkit-scrollbar { width:4px; }
+    .recent-list::-webkit-scrollbar-thumb { background:rgba(255,255,255,.2); border-radius:4px; }
+    .recent-item {
+      display:flex; align-items:center; gap:.7rem;
+      padding:.55rem .7rem;
+      background:rgba(0,0,0,.2);
+      border-radius:10px;
+      transition:all .2s;
+      border:1px solid transparent;
+    }
+    .recent-item:hover { background:rgba(0,0,0,.35); border-color:rgba(255,255,255,.1); }
+    .recent-avatar {
+      width:34px; height:34px;
+      border-radius:50%;
+      background:linear-gradient(135deg,var(--accent),#f5b041);
+      display:flex; align-items:center; justify-content:center;
+      font-weight:800; font-size:.85rem; color:#fff;
+      flex-shrink:0;
+    }
+    .recent-info { flex:1; min-width:0; }
+    .recent-info .name {
+      font-size:.82rem; font-weight:700;
+      color:var(--text-white);
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .recent-info .detail {
+      font-size:.7rem; color:var(--text-muted);
+      font-weight:500;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .recent-amount {
+      font-size:.88rem; font-weight:800;
+      color:var(--success);
+      flex-shrink:0;
+    }
+    .recent-status {
+      font-size:.62rem; font-weight:700;
+      padding:.15rem .45rem;
+      border-radius:10px;
+      text-transform:uppercase;
+      flex-shrink:0;
+    }
+    .rs-pending { background:rgba(241,196,15,.2); color:var(--warning); }
+    .rs-preparing { background:rgba(77,171,247,.2); color:var(--info); }
+    .rs-out { background:rgba(230,126,34,.2); color:var(--accent); }
+    .rs-delivered { background:rgba(81,207,102,.2); color:var(--success); }
+    .rs-cancelled { background:rgba(255,107,107,.2); color:var(--error); }
+    .chart-empty {
+      align-self:center; justify-self:center; width:100%;
+      color:var(--text-muted); text-align:center; font-size:.8rem;
+    }
+
+    /* ===== RESPONSIVE DASHBOARD GRID ===== */
+    @media (max-width:900px) {
+      .dashboard {
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:.9rem;
+      }
+      .dashboard > .card { grid-column:span 2 !important; width:auto; }
+      .dashboard > .kpi-card { grid-column:span 1 !important; }
+      .chart-card { min-height:240px; }
+    }
+
+    @media (max-width:600px) {
+      .app-bar { padding:.65rem .9rem; }
+      .app-bar-logo { font-size:1.2rem; }
+      .app-bar-logo i { font-size:1.1rem; }
+      .back-btn { padding:.4rem .75rem; font-size:.75rem; }
+      .back-btn span { display:none; }
+      .dash-header { padding:.8rem .9rem .3rem; flex-direction:column; align-items:flex-start; gap:.6rem; }
+      .dash-title h1 { font-size:1.25rem; }
+      .dash-title p { font-size:.75rem; }
+      .hotel-selector { width:100%; }
+      .hotel-selector select { min-width:0; flex:1; }
+      .dashboard { padding:.8rem .9rem 1.2rem; gap:.7rem; }
+      .card { padding:.85rem; border-radius:16px; }
+      .kpi-card { padding:.75rem; gap:.45rem; }
+      .kpi-icon { width:36px; height:36px; font-size:1rem; border-radius:11px; }
+      .kpi-info .value { font-size:1.15rem; }
+      .kpi-info .label { font-size:.65rem; }
+      .card-title { font-size:.85rem; }
+      .card-title i { font-size:.85rem; }
+      .donut-chart { width:130px; height:130px; }
+      .donut-center .big { font-size:1.1rem; }
+      .donut-center .small { font-size:.6rem; }
+      .donut-wrap { gap:.8rem; }
+      .donut-legend { min-width:100px; }
+      .legend-item { font-size:.72rem; }
+      .bar-chart { gap:.35rem; height:200px; min-height:200px; }
+      .bar-track { height:150px; }
+      .bar { max-width:32px; }
+      .bar-label { font-size:.62rem; }
+      .bar-value { font-size:.62rem; top:-16px; }
+    }
+
+    /* Horizontal scroll for mobile charts */
+    @media (max-width:600px) {
+      .card-chart-scroll {
+        overflow-x:auto;
+        overflow-y:hidden;
+        -webkit-overflow-scrolling:touch;
+        margin:0 -.85rem;
+        padding:0 .85rem;
+      }
+      .card-chart-scroll::-webkit-scrollbar { height:4px; }
+      .card-chart-scroll::-webkit-scrollbar-thumb { background:rgba(255,255,255,.2); border-radius:4px; }
+      .bar-chart { min-width:420px; }
+      .line-chart { min-width:420px; }
+      .donut-wrap { min-width:320px; }
+    }
+
+    @media (max-width:380px) {
+      .kpi-card { flex-direction:column; align-items:flex-start; }
+      .kpi-info { width:100%; }
+      .kpi-info .value { font-size:1.05rem; }
+      .delta { line-height:1.25; }
+      .recent-item { flex-wrap:wrap; }
+      .recent-info { flex-basis:calc(100% - 48px); }
+      .recent-status,.recent-amount { margin-left:42px; }
+    }
+
+    @supports (padding:env(safe-area-inset-bottom)) {
+      .dashboard {
+        padding-bottom:max(1.5rem,env(safe-area-inset-bottom));
+      }
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+      .bg-slide, .card, .bar, .line-path, .progress-fill { animation:none; }
+    }
+
+  </style>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site-preferences.css') }}">
+</head>
+<body>
+
+  <!-- ===== BACKGROUND ===== -->
+  <div class="bg-slideshow" id="bgSlideshow"></div>
+  <div class="bg-overlay"></div>
+  <div class="bg-grain"></div>
+
+  <!-- ===== APP BAR ===== -->
+  <header class="app-bar">
+    <div class="app-bar-left">
+      <div class="app-bar-logo">
+        <i class="fas fa-utensils"></i>
+        <span>स्वाद</span>
+      </div>
+    </div>
+    <div class="app-bar-right">
+      <a href="{{ url_for('food_management') }}" class="back-btn">
+        <i class="fas fa-arrow-left"></i>
+        <span>फूड व्यवस्थापन</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- ===== DASHBOARD HEADER + HOTEL DROPDOWN ===== -->
+  <div class="dash-header">
+    <div class="dash-title">
+      <h1><i class="fas fa-chart-pie"></i> हॉटेल डॅशबोर्ड</h1>
+      <p>ऑर्डर, विक्री आणि पदार्थांचे आजचे आकडे</p>
+    </div>
+
+    {% if hotels %}
+      <form method="GET" action="{{ url_for('hotel_dashboard') }}" class="hotel-selector" id="hotelForm">
+        <i class="fas fa-hotel"></i>
+        <div>
+          <label for="hotelSelect">हॉटेल निवडा</label>
+          <select name="hotel_id" id="hotelSelect" onchange="this.form.submit()">
+            {% for h in hotels %}
+              <option value="{{ h.hotel_id }}" {% if h.hotel_id == selected_hotel_id %}selected{% endif %}>
+                {{ h.hotel_name }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+      </form>
+    {% else %}
+      <div class="hotel-selector"><i class="fas fa-hotel"></i> या खात्यात हॉटेल उपलब्ध नाही.</div>
+    {% endif %}
+  </div>
+
+  <!-- ===== DASHBOARD GRID ===== -->
+  <main class="dashboard">
+
+    <!-- KPI 1: Today's Revenue -->
+    <div class="card kpi-card">
+      <div class="kpi-icon green"><i class="fas fa-indian-rupee-sign"></i></div>
+      <div class="kpi-info">
+        <div class="label">आजची विक्री</div>
+        <div class="value">₹{{ stats.today_revenue|default(0) }}</div>
+        <div class="delta {{ 'up' if stats.revenue_delta > 0 else ('down' if stats.revenue_delta < 0 else 'flat') }}">
+          <i class="fas fa-{{ 'arrow-trend-up' if stats.revenue_delta > 0 else ('arrow-trend-down' if stats.revenue_delta < 0 else 'minus') }}"></i>
+          {{ stats.revenue_delta|default(0) }}% कालच्या तुलनेत
+        </div>
+      </div>
+    </div>
+
+    <!-- KPI 2: Total Orders -->
+    <div class="card kpi-card">
+      <div class="kpi-icon blue"><i class="fas fa-receipt"></i></div>
+      <div class="kpi-info">
+        <div class="label">आजच्या ऑर्डर</div>
+        <div class="value">{{ stats.today_orders|default(0) }}</div>
+        <div class="delta {{ 'up' if stats.orders_delta > 0 else ('down' if stats.orders_delta < 0 else 'flat') }}">
+          <i class="fas fa-{{ 'arrow-trend-up' if stats.orders_delta > 0 else ('arrow-trend-down' if stats.orders_delta < 0 else 'minus') }}"></i>
+          {{ stats.orders_delta|default(0) }}% कालच्या तुलनेत
+        </div>
+      </div>
+    </div>
+
+    <!-- KPI 3: Avg Order Value -->
+    <div class="card kpi-card">
+      <div class="kpi-icon yellow"><i class="fas fa-chart-line"></i></div>
+      <div class="kpi-info">
+        <div class="label">सरासरी ऑर्डर</div>
+        <div class="value">₹{{ stats.avg_order|default(0) }}</div>
+        <div class="delta {{ 'up' if stats.avg_delta > 0 else ('down' if stats.avg_delta < 0 else 'flat') }}">
+          <i class="fas fa-{{ 'arrow-trend-up' if stats.avg_delta > 0 else ('arrow-trend-down' if stats.avg_delta < 0 else 'minus') }}"></i>
+          {{ stats.avg_delta|default(0) }}% कालच्या तुलनेत
+        </div>
+      </div>
+    </div>
+
+    <!-- KPI 4: Active Orders -->
+    <div class="card kpi-card">
+      <div class="kpi-icon purple"><i class="fas fa-fire"></i></div>
+      <div class="kpi-info">
+        <div class="label">सक्रिय ऑर्डर</div>
+        <div class="value">{{ stats.active_orders|default(0) }}</div>
+        <div class="delta flat">
+          <i class="fas fa-clock"></i>
+          {{ stats.pending_orders|default(0) }} प्रलंबित • {{ stats.preparing_orders|default(0) }} तयार
+        </div>
+      </div>
+    </div>
+
+    <!-- CHART 1: Revenue Trend (Line) -->
+    <div class="card chart-card wide">
+      <div class="card-header">
+        <div class="card-title"><i class="fas fa-chart-line"></i> विक्रीचा ट्रेंड (7 दिवस)</div>
+        <div class="card-subtitle">दैनंदिन ऑर्डर मूल्य · GST सहित</div>
+      </div>
+      <div class="card-chart-scroll">
+        <div class="line-chart">
+          <svg viewBox="0 0 400 160" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#e67e22" stop-opacity="0.5"/>
+              <stop offset="100%" stop-color="#e67e22" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <!-- grid lines -->
+          <line class="grid-line" x1="0" y1="20" x2="400" y2="20"/>
+          <line class="grid-line" x1="0" y1="55" x2="400" y2="55"/>
+          <line class="grid-line" x1="0" y1="90" x2="400" y2="90"/>
+          <line class="grid-line" x1="0" y1="125" x2="400" y2="125"/>
+          <!-- y-axis labels -->
+          <text class="axis-label" x="4" y="24">₹{{ trend.max|default(10000) }}</text>
+          <text class="axis-label" x="4" y="59">₹{{ (trend.max * 0.66)|round|int }}</text>
+          <text class="axis-label" x="4" y="94">₹{{ (trend.max * 0.33)|round|int }}</text>
+          <text class="axis-label" x="4" y="130">₹0</text>
+          <!-- area -->
+          <path class="area-path" d="{{ trend.area_path }}"/>
+          <!-- line -->
+          <path class="line-path" d="{{ trend.line_path }}"/>
+          <!-- points -->
+          {% for p in trend.points %}
+            <circle class="data-point" cx="{{ p.x }}" cy="{{ p.y }}" r="3.5">
+              <title>{{ p.label }}: ₹{{ p.revenue }}</title>
+            </circle>
+            <text class="axis-label" x="{{ p.x }}" y="155" text-anchor="middle">{{ p.label }}</text>
+          {% endfor %}
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHART 2: Orders by Category (Donut) -->
+    <div class="card chart-card narrow">
+      <div class="card-header">
+        <div class="card-title"><i class="fas fa-chart-pie"></i> श्रेणीनुसार पदार्थ</div>
+        <div class="card-subtitle">आज विकलेली संख्या</div>
+      </div>
+      <div class="card-chart-scroll">
+        <div class="donut-wrap">
+          <div class="donut-chart {{ 'empty' if not donut.total }}"
+               style="--seg1:{{ donut.seg1 }}deg; --seg2:{{ donut.seg2 }}deg; --seg3:{{ donut.seg3 }}deg;">
+            <div class="donut-center">
+              <div class="big">{{ donut.total }}</div>
+              <div class="small">एकूण ऑर्डर</div>
+            </div>
+          </div>
+          <div class="donut-legend">
+            {% for item in donut['items'] %}
+              <div class="legend-item">
+                <span class="legend-dot" style="background:{{ item.color }};"></span>
+                <span>{{ item.label }}</span>
+                <span class="legend-value">{{ item.value }}</span>
+              </div>
+            {% else %}
+              <div class="legend-item">आज ऑर्डर नाहीत</div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHART 3: Top Selling Items (Bar) -->
+    <div class="card chart-card wide">
+      <div class="card-header">
+        <div class="card-title"><i class="fas fa-chart-column"></i> सर्वाधिक विकले जाणारे पदार्थ</div>
+        <div class="card-subtitle">आजचे</div>
+      </div>
+      <div class="card-chart-scroll">
+        <div class="bar-chart">
+          {% for bar in top_items %}
+            <div class="bar-col">
+              <div class="bar-track">
+                <div class="bar bar{{ loop.index }}" style="--h:{{ bar.percent }}%;"
+                     role="img" aria-label="{{ bar.name }}: {{ bar.qty }}">
+                  <span class="bar-value">{{ bar.qty }}</span>
+                </div>
+              </div>
+              <div class="bar-label">{{ bar.name }}</div>
+            </div>
+          {% else %}
+            <div class="chart-empty">आज अद्याप विक्री नाही</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- CHART 4: Order Status Breakdown (Progress bars) -->
+    <div class="card chart-card narrow">
+      <div class="card-header">
+        <div class="card-title"><i class="fas fa-list-check"></i> ऑर्डर स्थिती</div>
+      </div>
+      <div class="progress-list">
+        {% for st in status_breakdown %}
+          <div class="progress-item">
+            <div class="progress-top">
+              <span class="name">{{ st.label }}</span>
+              <span class="value">{{ st.count }}</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill fill{{ loop.index }}" style="--w:{{ st.percent }}%; width:{{ st.percent }}%;"></div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- CHART 5: Recent Orders -->
+    <div class="card chart-card full">
+      <div class="card-header">
+        <div class="card-title"><i class="fas fa-clock-rotate-left"></i> अलीकडील ऑर्डर</div>
+        <div class="card-subtitle">शेवटच्या 10 ऑर्डर</div>
+      </div>
+      <div class="recent-list">
+        {% for r in recent_orders %}
+          <div class="recent-item">
+            <div class="recent-avatar">{{ r.initial }}</div>
+            <div class="recent-info">
+              <div class="name">{{ r.customer_name }} • {{ r.order_id }}</div>
+              <div class="detail">{{ r.items_summary }}</div>
+            </div>
+            <span class="recent-status rs-{{ r.status }}">{{ r.status_label }}</span>
+            <span class="recent-amount">₹{{ r.total }}</span>
+          </div>
+        {% else %}
+          <div style="text-align:center; padding:2rem; color:var(--text-muted);">
+            <i class="fas fa-receipt" style="font-size:2rem; opacity:.4; margin-bottom:.5rem; display:block;"></i>
+            अजून कोणतीही ऑर्डर नाही
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+  </main>
+
+<script>
+  // ================= BACKGROUND SLIDESHOW =================
+  const bgImages = [
+    'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1920&q=80&auto=format&fit=crop',
+    'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=1920&q=80&auto=format&fit=crop',
+    'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=1920&q=80&auto=format&fit=crop',
+    'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=1920&q=80&auto=format&fit=crop'
+  ];
+  const slideshow = document.getElementById('bgSlideshow');
+  let slideIdx = 0, slideTimer = null;
+  bgImages.forEach((u, i) => {
+    const d = document.createElement('div');
+    d.className = 'bg-slide' + (i === 0 ? ' active' : '');
+    d.style.backgroundImage = `url('${u}')`;
+    slideshow.appendChild(d);
+  });
+  function nextBg() {
+    const s = document.querySelectorAll('.bg-slide');
+    s[slideIdx].classList.remove('active');
+    slideIdx = (slideIdx + 1) % s.length;
+    s[slideIdx].classList.add('active');
+  }
+  slideTimer = setInterval(nextBg, 6000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clearInterval(slideTimer);
+    else slideTimer = setInterval(nextBg, 6000);
+  });
+
+  // ================= AUTO-REFRESH DASHBOARD (every 60s) =================
+  // Reloads the page to fetch fresh data from Flask
+  setInterval(() => {
+    if (!document.hidden) {
+      // Optional: fetch('/api/dashboard?hotel_id=...') and update DOM
+      console.log('⏰ Auto-refresh tick');
+    }
+  }, 60000);
+
+  console.log('📊 Hotel dashboard loaded');
+  console.log('🏨 Selected hotel:', document.getElementById('hotelSelect')?.value);
+</script>
+
+</body>
+</html>

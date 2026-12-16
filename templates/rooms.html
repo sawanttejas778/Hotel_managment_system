@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <script src="{{ url_for('static', filename='js/site-preferences.js') }}"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
+  <meta name="theme-color" content="#e67e22">
+  <title>🏨 स्वाद | रूम व्यवस्थापन</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    :root {
+      --accent:#e67e22; --accent-hover:#d35400; --accent-glow:rgba(230,126,34,.5);
+      --glass-bg:rgba(255,255,255,.12); --glass-border:rgba(255,255,255,.25);
+      --text-white:#fff; --text-soft:rgba(255,255,255,.85); --text-muted:rgba(255,255,255,.65);
+      --input-bg:rgba(255,255,255,.1); --input-focus:rgba(255,255,255,.18);
+      --error:#ff6b6b; --success:#51cf66; --warning:#f1c40f; --info:#4dabf7;
+      --purple:#a78bfa; --teal:#2dd4bf;
+      --available:#51cf66; --cleaning:#4dabf7; --occupied:#ff6b6b;
+    }
+    html { scroll-behavior:smooth; -webkit-text-size-adjust:100%; }
+    body {
+      font-family:'Baloo 2','Poppins',sans-serif;
+      min-height:100vh; min-height:100dvh;
+      overflow-x:hidden; overflow-y:auto;
+      color:var(--text-white); background:#0a0a0a; position:relative;
+      padding-bottom:40px;
+    }
+
+    /* ===== BACKGROUND ===== */
+    .bg-slideshow { position:fixed; inset:0; z-index:0; overflow:hidden; }
+    .bg-slide {
+      position:absolute; inset:0; background-size:cover; background-position:center;
+      opacity:0; transition:opacity 2s ease-in-out; will-change:opacity,transform;
+      animation:kenBurns 20s ease-in-out infinite alternate;
+    }
+    .bg-slide.active { opacity:1; }
+    @keyframes kenBurns {
+      0% { transform:scale(1) translate(0,0); }
+      50% { transform:scale(1.12) translate(-1.5%,-1%); }
+      100% { transform:scale(1.05) translate(1%,1.5%); }
+    }
+    .bg-overlay {
+      position:fixed; inset:0; z-index:1;
+      background:linear-gradient(135deg,rgba(0,0,0,.82) 0%,rgba(0,0,0,.65) 50%,rgba(0,0,0,.9) 100%);
+    }
+    .bg-grain {
+      position:fixed; inset:0; z-index:2; opacity:.06; pointer-events:none;
+      background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* ===== APP BAR ===== */
+    .app-bar {
+      position:sticky; top:0; z-index:100;
+      background:rgba(20,20,20,.75);
+      backdrop-filter:blur(20px) saturate(180%);
+      -webkit-backdrop-filter:blur(20px) saturate(180%);
+      border-bottom:1px solid rgba(255,255,255,.1);
+      padding:.75rem 1.2rem;
+      display:flex; align-items:center; justify-content:space-between; gap:1rem;
+    }
+    .app-bar-left { display:flex; align-items:center; gap:12px; }
+    .app-bar-logo {
+      font-size:1.4rem; font-weight:800; color:var(--text-white);
+      display:flex; align-items:center; gap:8px; letter-spacing:-.5px;
+    }
+    .app-bar-logo i { color:var(--accent); font-size:1.3rem; filter:drop-shadow(0 3px 6px var(--accent-glow)); }
+    .app-bar-right { display:flex; align-items:center; gap:10px; }
+    .back-btn {
+      display:flex; align-items:center; gap:6px;
+      color:var(--text-soft); text-decoration:none;
+      font-size:.82rem; font-weight:600;
+      padding:.45rem .95rem;
+      background:rgba(255,255,255,.1);
+      border:1px solid rgba(255,255,255,.2);
+      border-radius:40px; transition:all .3s ease;
+      font-family:'Baloo 2',sans-serif; cursor:pointer;
+    }
+    .back-btn:hover { background:rgba(255,255,255,.2); transform:translateX(-3px); }
+
+    /* ===== CONTENT ===== */
+    .content {
+      position:relative; z-index:10;
+      max-width:1400px; margin:0 auto;
+      padding:1.2rem;
+      padding-top:max(1.2rem,env(safe-area-inset-top));
+      padding-bottom:max(1.5rem,env(safe-area-inset-bottom));
+    }
+
+    .page-header { margin-bottom:1.2rem; text-align:center; }
+    .page-header h1 {
+      font-size:1.8rem; font-weight:800; margin-bottom:.3rem;
+      text-shadow:0 4px 20px rgba(0,0,0,.4);
+      display:flex; align-items:center; justify-content:center; gap:10px;
+    }
+    .page-header h1 i { color:var(--accent); font-size:1.6rem; }
+    .page-header p { font-size:.9rem; color:var(--text-soft); font-weight:500; }
+
+    /* ===== FLASH MESSAGES ===== */
+    .flash-container { margin-bottom:1rem; display:flex; flex-direction:column; gap:.5rem; }
+    .flash-msg {
+      display:flex; align-items:center; gap:8px;
+      padding:.8rem 1rem; border-radius:12px;
+      font-size:.88rem; font-weight:600;
+      animation:slideDown .4s ease;
+    }
+    .flash-msg.success { background:rgba(81,207,102,.15); border:1px solid rgba(81,207,102,.4); color:var(--success); }
+    .flash-msg.error { background:rgba(255,107,107,.15); border:1px solid rgba(255,107,107,.4); color:var(--error); }
+    .flash-msg.info { background:rgba(77,171,247,.15); border:1px solid rgba(77,171,247,.4); color:var(--info); }
+    @keyframes slideDown {
+      from { opacity:0; transform:translateY(-10px); }
+      to { opacity:1; transform:translateY(0); }
+    }
+
+    /* ===== STATS ROW ===== */
+    .stats-row {
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+      gap:.9rem; margin-bottom:1.2rem;
+    }
+    .stat-card {
+      background:var(--glass-bg);
+      backdrop-filter:blur(20px) saturate(180%);
+      -webkit-backdrop-filter:blur(20px) saturate(180%);
+      border:1px solid var(--glass-border);
+      border-radius:18px; padding:.9rem;
+      display:flex; align-items:center; gap:.7rem;
+      box-shadow:0 12px 30px rgba(0,0,0,.25);
+      transition:all .3s ease;
+    }
+    .stat-card:hover { transform:translateY(-3px); }
+    .stat-icon {
+      width:44px; height:44px; border-radius:14px;
+      display:flex; align-items:center; justify-content:center;
+      font-size:1.2rem; flex-shrink:0;
+      background:rgba(230,126,34,.2); color:var(--accent);
+    }
+    .stat-icon.green { background:rgba(81,207,102,.2); color:var(--success); }
+    .stat-icon.blue { background:rgba(77,171,247,.2); color:var(--info); }
+    .stat-icon.red { background:rgba(255,107,107,.2); color:var(--error); }
+    .stat-info { min-width:0; }
+    .stat-info .label {
+      font-size:.7rem; color:var(--text-muted); font-weight:600;
+      text-transform:uppercase; letter-spacing:.3px;
+    }
+    .stat-info .value { font-size:1.4rem; font-weight:800; color:var(--text-white); line-height:1.1; }
+
+    /* ===== TABS ===== */
+    .tabs {
+      display:flex; gap:6px;
+      background:rgba(0,0,0,.3);
+      border-radius:14px; padding:6px;
+      margin-bottom:1.2rem;
+      border:1px solid rgba(255,255,255,.12);
+      overflow-x:auto; scrollbar-width:none; -ms-overflow-style:none;
+    }
+    .tabs::-webkit-scrollbar { display:none; }
+    .tab-btn {
+      flex:1; min-width:100px; padding:.7rem .5rem;
+      border:none; border-radius:10px;
+      background:transparent; color:var(--text-muted);
+      font-family:'Baloo 2',sans-serif;
+      font-weight:700; font-size:.88rem; cursor:pointer;
+      transition:all .3s cubic-bezier(.4,0,.2,1);
+      display:flex; align-items:center; justify-content:center; gap:6px;
+      white-space:nowrap;
+    }
+    .tab-btn i { font-size:.82rem; }
+    .tab-btn:hover { color:var(--text-white); }
+    .tab-btn.active {
+      background:linear-gradient(135deg,var(--accent) 0%,#f5b041 100%);
+      color:#fff; box-shadow:0 6px 18px rgba(230,126,34,.45);
+    }
+    .panel { display:none; animation:panelIn .4s ease; }
+    .panel.active { display:block; }
+    @keyframes panelIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+
+    /* ===== FORM CARD ===== */
+    .form-card {
+      background:var(--glass-bg);
+      backdrop-filter:blur(20px) saturate(180%);
+      -webkit-backdrop-filter:blur(20px) saturate(180%);
+      border:1px solid var(--glass-border);
+      border-radius:22px; padding:1.3rem;
+      box-shadow:0 16px 40px rgba(0,0,0,.3);
+      margin-bottom:1.2rem;
+    }
+    .form-card h2 {
+      font-size:1.2rem; font-weight:800; margin-bottom:1rem;
+      display:flex; align-items:center; gap:8px;
+    }
+    .form-card h2 i { color:var(--accent); }
+
+    .form-grid {
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+      gap:.85rem;
+    }
+    .input-group { display:flex; flex-direction:column; gap:.35rem; }
+    .input-group.full { grid-column:1 / -1; }
+    .input-group label {
+      font-size:.8rem; font-weight:600; color:var(--text-soft);
+      letter-spacing:.3px; padding-left:4px;
+    }
+    .input-group label .required { color:var(--error); margin-left:2px; }
+    .input-wrapper { position:relative; display:flex; align-items:center; }
+    .input-wrapper > i {
+      position:absolute; left:14px; color:var(--text-muted);
+      font-size:.92rem; pointer-events:none; z-index:2;
+      transition:color .25s ease;
+    }
+    .input-wrapper input,
+    .input-wrapper select,
+    .input-wrapper textarea {
+      width:100%;
+      padding:.8rem .95rem .8rem 2.7rem;
+      font-family:'Baloo 2',sans-serif;
+      font-size:.92rem; font-weight:500; color:var(--text-white);
+      background:var(--input-bg);
+      border:1.5px solid rgba(255,255,255,.18);
+      border-radius:12px; outline:none;
+      transition:all .3s cubic-bezier(.4,0,.2,1);
+      backdrop-filter:blur(10px);
+    }
+    .input-wrapper select { appearance:none; -webkit-appearance:none; cursor:pointer; padding-right:2.4rem; }
+    .input-wrapper select option { background:#2a2a2a; color:#fff; }
+    .input-wrapper textarea { resize:vertical; min-height:70px; }
+    .input-wrapper input::placeholder,
+    .input-wrapper textarea::placeholder { color:var(--text-muted); font-weight:400; }
+    .input-wrapper input:focus,
+    .input-wrapper select:focus,
+    .input-wrapper textarea:focus {
+      background:var(--input-focus);
+      border-color:var(--accent);
+      box-shadow:0 0 0 4px rgba(230,126,34,.15);
+    }
+    .input-wrapper:focus-within > i { color:var(--accent); }
+    .select-arrow {
+      position:absolute; right:14px; color:var(--text-muted);
+      font-size:.78rem; pointer-events:none;
+    }
+
+    .submit-btn {
+      width:100%; padding:.95rem; margin-top:1rem;
+      border:none; border-radius:14px;
+      background:linear-gradient(135deg,var(--accent) 0%,#f5b041 100%);
+      color:#fff; font-family:'Baloo 2',sans-serif;
+      font-size:1rem; font-weight:800; cursor:pointer;
+      display:flex; align-items:center; justify-content:center; gap:10px;
+      transition:all .3s cubic-bezier(.4,0,.2,1);
+      box-shadow:0 8px 24px rgba(230,126,34,.4),inset 0 1px 0 rgba(255,255,255,.2);
+      position:relative; overflow:hidden;
+    }
+    .submit-btn::before {
+      content:''; position:absolute; top:0; left:-100%;
+      width:100%; height:100%;
+      background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);
+      transition:left .6s ease;
+    }
+    .submit-btn:hover::before { left:100%; }
+    .submit-btn:hover { transform:translateY(-2px); box-shadow:0 12px 32px rgba(230,126,34,.55); }
+    .submit-btn:active { transform:scale(.98); }
+
+    /* ===== ROOM GRID ===== */
+    .rooms-grid {
+      display:grid;
+      grid-template-columns:repeat(auto-fill,minmax(260px,1fr));
+      gap:1rem;
+    }
+    .room-card {
+      background:var(--glass-bg);
+      backdrop-filter:blur(20px) saturate(180%);
+      -webkit-backdrop-filter:blur(20px) saturate(180%);
+      border:1px solid var(--glass-border);
+      border-radius:18px;
+      overflow:hidden;
+      box-shadow:0 12px 30px rgba(0,0,0,.25);
+      transition:all .3s ease;
+      animation:cardIn .4s ease backwards;
+      position:relative;
+    }
+    .room-card:hover { transform:translateY(-5px); box-shadow:0 20px 40px rgba(0,0,0,.35); }
+    @keyframes cardIn {
+      from { opacity:0; transform:translateY(15px); }
+      to { opacity:1; transform:translateY(0); }
+    }
+
+    .room-status-bar {
+      height:5px;
+      width:100%;
+      position:relative;
+      overflow:hidden;
+    }
+    .room-status-bar.available { background:linear-gradient(90deg,var(--available),#8ce99a); }
+    .room-status-bar.cleaning { background:linear-gradient(90deg,var(--cleaning),#74c0fc); }
+    .room-status-bar.occupied { background:linear-gradient(90deg,var(--occupied),#ff8a8a); }
+
+    .room-card-body { padding:1rem; }
+    .room-header {
+      display:flex; align-items:center; justify-content:space-between;
+      margin-bottom:.7rem;
+    }
+    .room-number {
+      font-size:1.4rem; font-weight:800;
+      color:var(--text-white);
+      display:flex; align-items:center; gap:6px;
+    }
+    .room-number i { color:var(--accent); font-size:1.1rem; }
+    .room-type-badge {
+      padding:.25rem .65rem; border-radius:30px;
+      font-size:.65rem; font-weight:700;
+      text-transform:uppercase; letter-spacing:.3px;
+      backdrop-filter:blur(6px);
+      -webkit-backdrop-filter:blur(6px);
+    }
+    .rt-standard { background:rgba(77,171,247,.85); color:#0a2a4a; }
+    .rt-deluxe { background:rgba(167,139,250,.85); color:#2a1a4a; }
+    .rt-suite { background:rgba(230,126,34,.85); color:#3a1a00; }
+    .rt-other { background:rgba(150,150,150,.85); color:#1a1a1a; }
+
+    .room-status-badge {
+      display:inline-flex; align-items:center; gap:5px;
+      padding:.3rem .7rem; border-radius:30px;
+      font-size:.7rem; font-weight:700;
+      text-transform:uppercase; letter-spacing:.3px;
+      margin-bottom:.6rem;
+    }
+    .rs-available { background:rgba(81,207,102,.2); color:var(--success); border:1px solid rgba(81,207,102,.4); }
+    .rs-cleaning { background:rgba(77,171,247,.2); color:var(--info); border:1px solid rgba(77,171,247,.4); }
+    .rs-occupied { background:rgba(255,107,107,.2); color:var(--error); border:1px solid rgba(255,107,107,.4); }
+
+    .room-details {
+      display:flex; flex-direction:column; gap:.35rem;
+      margin-bottom:.8rem;
+      font-size:.82rem;
+      color:var(--text-soft);
+      font-weight:500;
+    }
+    .room-detail-row {
+      display:flex; align-items:center; justify-content:space-between;
+      gap:.5rem;
+    }
+    .room-detail-row .lbl {
+      display:flex; align-items:center; gap:5px;
+      color:var(--text-muted);
+      font-size:.75rem;
+      font-weight:600;
+    }
+    .room-detail-row .lbl i { font-size:.75rem; color:var(--accent); }
+    .room-detail-row .val { font-weight:700; color:var(--text-white); }
+    .room-detail-row .val.rate { color:var(--success); font-size:.92rem; }
+
+    /* Guest info box inside occupied room */
+    .guest-box {
+      background:rgba(0,0,0,.25);
+      border:1px solid rgba(255,255,255,.1);
+      border-radius:12px;
+      padding:.7rem;
+      margin-bottom:.8rem;
+      font-size:.78rem;
+    }
+    .guest-box-title {
+      font-size:.68rem; color:var(--text-muted);
+      font-weight:700; text-transform:uppercase;
+      letter-spacing:.3px;
+      margin-bottom:.4rem;
+      display:flex; align-items:center; gap:5px;
+    }
+    .guest-box-title i { color:var(--accent); }
+    .guest-box-row {
+      display:flex; justify-content:space-between; gap:.5rem;
+      padding:.15rem 0;
+      font-weight:500;
+    }
+    .guest-box-row .k { color:var(--text-muted); font-size:.72rem; }
+    .guest-box-row .v { color:var(--text-white); font-weight:700; font-size:.78rem; text-align:right; word-break:break-word; }
+
+    .room-actions {
+      display:flex; gap:6px;
+      margin-top:.8rem;
+    }
+    .room-action-btn {
+      flex:1;
+      padding:.55rem .5rem;
+      border:none; border-radius:10px;
+      font-family:'Baloo 2',sans-serif;
+      font-size:.78rem; font-weight:700;
+      cursor:pointer;
+      display:flex; align-items:center; justify-content:center; gap:5px;
+      transition:all .25s ease;
+    }
+    .ra-book {
+      background:rgba(81,207,102,.2); color:var(--success);
+      border:1px solid rgba(81,207,102,.4);
+    }
+    .ra-book:hover { background:rgba(81,207,102,.35); }
+
+    .ra-checkout {
+      background:rgba(255,107,107,.2); color:var(--error);
+      border:1px solid rgba(255,107,107,.4);
+    }
+    .ra-checkout:hover { background:rgba(255,107,107,.35); }
+
+    .ra-clean {
+      background:rgba(77,171,247,.2); color:var(--info);
+      border:1px solid rgba(77,171,247,.4);
+    }
+    .ra-clean:hover { background:rgba(77,171,247,.35); }
+
+    .ra-delete {
+      background:rgba(255,107,107,.15); color:var(--error);
+      border:1px solid rgba(255,107,107,.3);
+      flex:0 0 auto;
+      padding:.55rem .75rem;
+    }
+    .ra-delete:hover { background:rgba(255,107,107,.35); }
+
+    /* ===== EMPTY STATE ===== */
+    .empty-state {
+      text-align:center; padding:3rem 1.5rem;
+      color:var(--text-muted);
+      grid-column:1 / -1;
+    }
+    .empty-state i {
+      font-size:3rem; color:var(--accent);
+      opacity:.5; margin-bottom:1rem; display:block;
+    }
+    .empty-state h3 { font-size:1.2rem; color:var(--text-soft); margin-bottom:.3rem; }
+    .empty-state p { font-size:.88rem; }
+
+    /* ===== FILTER ROW ===== */
+    .filter-row {
+      display:flex; align-items:center; gap:8px;
+      margin-bottom:1rem;
+      flex-wrap:wrap;
+    }
+    .filter-chip {
+      padding:.45rem .95rem;
+      border-radius:30px;
+      border:1px solid rgba(255,255,255,.2);
+      background:rgba(255,255,255,.08);
+      color:var(--text-soft);
+      font-family:'Baloo 2',sans-serif;
+      font-size:.8rem; font-weight:700;
+      cursor:pointer;
+      transition:all .25s ease;
+      display:flex; align-items:center; gap:5px;
+    }
+    .filter-chip:hover { background:rgba(255,255,255,.16); }
+    .filter-chip.active {
+      background:linear-gradient(135deg,var(--accent) 0%,#f5b041 100%);
+      color:#fff; border-color:var(--accent);
+      box-shadow:0 4px 12px rgba(230,126,34,.4);
+    }
+    .filter-chip i { font-size:.75rem; }
+
+    /* ===== MODAL ===== */
+    .modal-overlay {
+      position:fixed; inset:0;
+      background:rgba(0,0,0,.72);
+      backdrop-filter:blur(6px);
+      -webkit-backdrop-filter:blur(6px);
+      z-index:200;
+      display:flex; align-items:center; justify-content:center;
+      padding:1.2rem;
+      opacity:0; pointer-events:none;
+      transition:opacity .3s ease;
+      overflow-y:auto;
+    }
+    .modal-overlay.open { opacity:1; pointer-events:all; }
+    .modal-card {
+      width:100%; max-width:560px;
+      background:rgba(30,30,30,.97);
+      backdrop-filter:blur(20px) saturate(180%);
+      -webkit-backdrop-filter:blur(20px) saturate(180%);
+      border:1px solid var(--glass-border);
+      border-radius:22px; padding:1.3rem;
+      transform:scale(.9);
+      transition:transform .3s cubic-bezier(.16,1,.3,1);
+      max-height:92vh; overflow-y:auto;
+      position:relative;
+      margin:auto;
+    }
+    .modal-overlay.open .modal-card { transform:scale(1); }
+    .modal-card h2 {
+      font-size:1.2rem; font-weight:800; margin-bottom:1rem;
+      display:flex; align-items:center; gap:8px;
+    }
+    .modal-card h2 i { color:var(--accent); }
+    .modal-close {
+      position:absolute; top:.9rem; right:.9rem;
+      width:34px; height:34px; border-radius:50%; border:none;
+      background:rgba(255,255,255,.1); color:var(--text-soft);
+      font-size:.95rem; cursor:pointer;
+      display:flex; align-items:center; justify-content:center;
+      transition:all .2s;
+      z-index:3;
+    }
+    .modal-close:hover { background:rgba(255,107,107,.3); color:var(--error); }
+    .modal-actions { display:flex; gap:10px; margin-top:1.2rem; }
+    .modal-actions button {
+      flex:1; padding:.8rem; border-radius:12px; border:none;
+      font-family:'Baloo 2',sans-serif;
+      font-weight:700; font-size:.92rem; cursor:pointer;
+      transition:all .25s ease;
+    }
+    .modal-actions .cancel {
+      background:rgba(255,255,255,.1); color:var(--text-soft);
+      border:1px solid rgba(255,255,255,.2);
+    }
+    .modal-actions .cancel:hover { background:rgba(255,255,255,.2); }
+    .modal-actions .confirm {
+      background:linear-gradient(135deg,var(--error),#ff8a8a);
+      color:#fff; box-shadow:0 6px 18px rgba(255,107,107,.4);
+    }
+    .modal-actions .confirm:hover { transform:translateY(-2px); }
+
+    /* ID proof type info */
+    .id-type-hint {
+      font-size:.72rem;
+      color:var(--text-muted);
+      font-weight:500;
+      margin-top:.3rem;
+      padding-left:4px;
+      display:flex; align-items:center; gap:5px;
+    }
+    .id-type-hint i { color:var(--accent); font-size:.7rem; }
+
+    /* ===== TOAST ===== */
+    .toast {
+      position:fixed; top:2rem; left:50%;
+      transform:translateX(-50%) translateY(-100px);
+      background:rgba(81,207,102,.95);
+      backdrop-filter:blur(12px);
+      -webkit-backdrop-filter:blur(12px);
+      color:#fff; padding:.85rem 1.6rem;
+      border-radius:40px; font-weight:700; font-size:.9rem;
+      display:flex; align-items:center; gap:10px;
+      z-index:300;
+      box-shadow:0 12px 40px rgba(81,207,102,.4);
+      transition:transform .5s cubic-bezier(.16,1,.3,1);
+      white-space:nowrap; max-width:90vw;
+      overflow:hidden; text-overflow:ellipsis;
+    }
+    .toast.show { transform:translateX(-50%) translateY(0); }
+    .toast.error { background:rgba(255,107,107,.95); box-shadow:0 12px 40px rgba(255,107,107,.4); }
+    .toast.info { background:rgba(77,171,247,.95); box-shadow:0 12px 40px rgba(77,171,247,.4); }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width:600px) {
+      .app-bar { padding:.65rem .9rem; }
+      .app-bar-logo { font-size:1.2rem; }
+      .app-bar-logo i { font-size:1.1rem; }
+      .back-btn { padding:.4rem .75rem; font-size:.75rem; }
+      .back-btn span { display:none; }
+      .content { padding:.9rem; }
+      .page-header h1 { font-size:1.4rem; }
+      .page-header h1 i { font-size:1.2rem; }
+      .page-header p { font-size:.8rem; }
+      .stats-row { gap:.6rem; grid-template-columns:repeat(2,1fr); }
+      .stat-card { padding:.7rem; gap:.6rem; }
+      .stat-icon { width:36px; height:36px; font-size:1rem; }
+      .stat-info .value { font-size:1.15rem; }
+      .stat-info .label { font-size:.65rem; }
+      .tab-btn { font-size:.78rem; padding:.6rem .3rem; min-width:85px; }
+      .tab-btn i { font-size:.75rem; }
+      .form-card { padding:1rem; border-radius:18px; }
+      .form-card h2 { font-size:1.05rem; }
+      .form-grid { grid-template-columns:1fr; gap:.75rem; }
+      .input-wrapper input,
+      .input-wrapper select,
+      .input-wrapper textarea { padding:.75rem .85rem .75rem 2.4rem; font-size:.88rem; }
+      .input-wrapper > i { left:12px; font-size:.85rem; }
+      .input-group label { font-size:.75rem; }
+      .rooms-grid { grid-template-columns:1fr; gap:.85rem; }
+      .room-number { font-size:1.2rem; }
+      .room-card-body { padding:.85rem; }
+      .room-action-btn { font-size:.72rem; padding:.5rem .4rem; }
+      .room-action-btn i { font-size:.7rem; }
+      .filter-chip { font-size:.75rem; padding:.4rem .8rem; }
+      .modal-card { padding:1.1rem; border-radius:18px; }
+      .modal-card h2 { font-size:1.1rem; }
+      .modal-actions button { font-size:.85rem; padding:.7rem; }
+    }
+
+    @media (min-width:601px) and (max-width:900px) {
+      .rooms-grid { grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); }
+      .form-grid { grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); }
+    }
+
+    @media (min-width:901px) {
+      .content { padding:1.5rem 2rem; }
+      .page-header h1 { font-size:2rem; }
+    }
+
+    @supports (padding:env(safe-area-inset-bottom)) {
+      .content { padding-bottom:max(1.5rem,env(safe-area-inset-bottom)); }
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+      .bg-slide, .card, .room-card { animation:none; }
+    }
+  </style>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site-preferences.css') }}">
+</head>
+<body>
+
+  <!-- ===== BACKGROUND ===== -->
+  <div class="bg-slideshow" id="bgSlideshow"></div>
+  <div class="bg-overlay"></div>
+  <div class="bg-grain"></div>
+
+  <!-- ===== APP BAR ===== -->
+  <header class="app-bar">
+    <div class="app-bar-left">
+      <div class="app-bar-logo">
+        <i class="fas fa-utensils"></i>
+        <span>स्वाद</span>
+      </div>
+    </div>
+    <div class="app-bar-right">
+      <a href="{{ url_for('owner_dashboard') }}" class="back-btn">
+        <i class="fas fa-arrow-left"></i>
+        <span>मुख्य पृष्ठ</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- ===== MAIN CONTENT ===== -->
+  <main class="content">
+    <div class="page-header">
+      <h1><i class="fas fa-bed"></i> रूम व्यवस्थापन</h1>
+      <p>रूम जोडा, बुक करा आणि स्थिती व्यवस्थापित करा</p>
+    </div>
+
+    <!-- ===== FLASH MESSAGES ===== -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-container">
+          {% for category, message in messages %}
+            <div class="flash-msg {{ category if category in ['success','error','info'] else 'info' }}">
+              <i class="fas fa-{% if category == 'success' %}circle-check{% elif category == 'error' %}circle-exclamation{% else %}circle-info{% endif %}"></i>
+              <span>{{ message }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <!-- ===== STATS ROW ===== -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-icon"><i class="fas fa-bed"></i></div>
+        <div class="stat-info">
+          <div class="label">एकूण रूम</div>
+          <div class="value">{{ stats.total_rooms|default(0) }}</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green"><i class="fas fa-circle-check"></i></div>
+        <div class="stat-info">
+          <div class="label">उपलब्ध</div>
+          <div class="value">{{ stats.available|default(0) }}</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon red"><i class="fas fa-user-check"></i></div>
+        <div class="stat-info">
+          <div class="label">व्याप्त</div>
+          <div class="value">{{ stats.occupied|default(0) }}</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon blue"><i class="fas fa-broom"></i></div>
+        <div class="stat-info">
+          <div class="label">साफसफाई</div>
+          <div class="value">{{ stats.cleaning|default(0) }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TABS ===== -->
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="rooms" role="tab" aria-selected="true">
+        <i class="fas fa-list"></i> रूम यादी
+      </button>
+      <button class="tab-btn" data-tab="add" role="tab" aria-selected="false">
+        <i class="fas fa-plus-circle"></i> रूम जोडा
+      </button>
+      <button class="tab-btn" data-tab="bookings" role="tab" aria-selected="false">
+        <i class="fas fa-receipt"></i> बुकिंग्स
+      </button>
+    </div>
+
+    <!-- ============================================= -->
+    <!-- ============ ROOMS LIST PANEL =============== -->
+    <!-- ============================================= -->
+    <div class="panel active" id="panel-rooms">
+      <!-- Filter chips -->
+      <div class="filter-row" id="filterRow">
+        <button class="filter-chip active" data-filter="all">
+          <i class="fas fa-list"></i> सर्व ({{ stats.total_rooms|default(0) }})
+        </button>
+        <button class="filter-chip" data-filter="available">
+          <i class="fas fa-circle-check"></i> उपलब्ध ({{ stats.available|default(0) }})
+        </button>
+        <button class="filter-chip" data-filter="occupied">
+          <i class="fas fa-user-check"></i> व्याप्त ({{ stats.occupied|default(0) }})
+        </button>
+        <button class="filter-chip" data-filter="cleaning">
+          <i class="fas fa-broom"></i> साफसफाई ({{ stats.cleaning|default(0) }})
+        </button>
+      </div>
+
+      <!-- Room cards grid -->
+      <div class="rooms-grid" id="roomsGrid">
+        {% for room in rooms %}
+        <div class="room-card" data-status="{{ room.status }}" style="animation-delay:{{ loop.index0 * 0.04 }}s">
+          <div class="room-status-bar {{ room.status }}"></div>
+          <div class="room-card-body">
+            <div class="room-header">
+              <div class="room-number">
+                <i class="fas fa-door-open"></i> रूम {{ room.room_number }}
+              </div>
+              <span class="room-type-badge rt-{{ room.room_type if room.room_type in ['standard','deluxe','suite'] else 'other' }}">
+                {% if room.room_type == 'standard' %}स्टँडर्ड
+                {% elif room.room_type == 'deluxe' %}डिलक्स
+                {% elif room.room_type == 'suite' %}स्वीट
+                {% else %}{{ room.room_type or 'इतर' }}{% endif %}
+              </span>
+            </div>
+
+            <span class="room-status-badge rs-{{ room.status }}">
+              <i class="fas fa-{% if room.status == 'available' %}circle-check{% elif room.status == 'occupied' %}user{% else %}broom{% endif %}"></i>
+              {% if room.status == 'available' %}उपलब्ध
+              {% elif room.status == 'occupied' %}व्याप्त
+              {% else %}साफसफाई{% endif %}
+            </span>
+
+            <div class="room-details">
+              <div class="room-detail-row">
+                <span class="lbl"><i class="fas fa-indian-rupee-sign"></i> दर/रात्र</span>
+                <span class="val rate">₹{{ room.price_per_night }}</span>
+              </div>
+              <div class="room-detail-row">
+                <span class="lbl"><i class="fas fa-users"></i> क्षमता</span>
+                <span class="val">{{ room.capacity }} व्यक्ती</span>
+              </div>
+              <div class="room-detail-row">
+                <span class="lbl"><i class="fas fa-layer-group"></i> मजला</span>
+                <span class="val">{{ room.floor or '-' }}</span>
+              </div>
+            </div>
+
+            {% if room.status == 'occupied' and room.booking %}
+            <div class="guest-box">
+              <div class="guest-box-title">
+                <i class="fas fa-user"></i> ग्राहक माहिती
+              </div>
+              <div class="guest-box-row">
+                <span class="k">नाव</span>
+                <span class="v">{{ room.booking.customer_name }}</span>
+              </div>
+              <div class="guest-box-row">
+                <span class="k">फोन</span>
+                <span class="v">{{ room.booking.customer_phone }}</span>
+              </div>
+              <div class="guest-box-row">
+                <span class="k">ID प्रकार</span>
+                <span class="v">{{ room.booking.id_type_label }}</span>
+              </div>
+              <div class="guest-box-row">
+                <span class="k">ID क्रमांक</span>
+                <span class="v">{{ room.booking.id_number }}</span>
+              </div>
+              <div class="guest-box-row">
+                <span class="k">चेक-इन</span>
+                <span class="v">{{ room.booking.check_in_date }}</span>
+              </div>
+              <div class="guest-box-row">
+                <span class="k">चेक-आउट</span>
+                <span class="v">{{ room.booking.check_out_date }}</span>
+              </div>
+            </div>
+            {% endif %}
+
+            <div class="room-actions">
+              {% if room.status == 'available' %}
+                <button class="room-action-btn ra-book" data-book="{{ room.room_id }}" data-room-number="{{ room.room_number }}" data-hotel-name="{{ room.hotel_name }}" data-price="{{ room.price_per_night }}">
+                  <i class="fas fa-calendar-plus"></i> बुक करा
+                </button>
+              {% elif room.status == 'occupied' %}
+                <button class="room-action-btn ra-checkout" data-checkout="{{ room.room_id }}" data-booking-id="{{ room.booking.booking_id if room.booking else '' }}" data-customer="{{ room.booking.customer_name if room.booking else '' }}">
+                  <i class="fas fa-sign-out-alt"></i> चेक-आउट
+                </button>
+              {% elif room.status == 'cleaning' %}
+                <button class="room-action-btn ra-clean" data-mark-available="{{ room.room_id }}">
+                  <i class="fas fa-circle-check"></i> उपलब्ध करा
+                </button>
+              {% endif %}
+              {% if room.status == 'available' %}
+                <button class="room-action-btn ra-clean" data-mark-cleaning="{{ room.room_id }}" title="साफसफाई सुरू करा">
+                  <i class="fas fa-broom"></i>
+                </button>
+              {% endif %}
+              <button class="room-action-btn ra-delete" data-delete-room="{{ room.room_id }}" data-room-number="{{ room.room_number }}" title="रूम हटवा">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+          <i class="fas fa-bed"></i>
+          <h3>कोणतीही रूम नाही</h3>
+          <p>"रूम जोडा" टॅबमधून नवीन रूम जोडा</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- ============================================= -->
+    <!-- ============ ADD ROOM PANEL ================= -->
+    <!-- ============================================= -->
+    <div class="panel" id="panel-add">
+      <div class="form-card">
+        <h2><i class="fas fa-plus-circle"></i> नवीन रूम जोडा</h2>
+
+        <form method="POST" action="{{ url_for('add_room') }}" id="addRoomForm" novalidate>
+          {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+
+          <div class="form-grid">
+            <div class="input-group">
+              <label for="roomNumber">रूम क्रमांक <span class="required">*</span></label>
+              <div class="input-wrapper">
+                <input type="text" id="roomNumber" name="room_number" placeholder="उदा. 101" required maxlength="20">
+                <i class="fas fa-door-open"></i>
+              </div>
+            </div>
+
+            <div class="input-group">
+              <label for="roomType">रूम प्रकार <span class="required">*</span></label>
+              <div class="input-wrapper">
+                <select id="roomType" name="room_type" required>
+                  <option value="">निवडा</option>
+                  <option value="standard">स्टँडर्ड</option>
+                  <option value="deluxe">डिलक्स</option>
+                  <option value="suite">स्वीट</option>
+                  <option value="other">इतर</option>
+                </select>
+                <i class="fas fa-bed"></i>
+                <i class="fas fa-chevron-down select-arrow"></i>
+              </div>
+            </div>
+
+            <div class="input-group">
+              <label for="pricePerNight">दर/रात्र (₹) <span class="required">*</span></label>
+              <div class="input-wrapper">
+                <input type="number" id="pricePerNight" name="price_per_night" placeholder="उदा. 1500" min="1" step="0.01" required>
+                <i class="fas fa-indian-rupee-sign"></i>
+              </div>
+            </div>
+
+            <div class="input-group">
+              <label for="capacity">क्षमता (व्यक्ती) <span class="required">*</span></label>
+              <div class="input-wrapper">
+                <input type="number" id="capacity" name="capacity" placeholder="उदा. 2" min="1" max="20" required>
+                <i class="fas fa-users"></i>
+              </div>
+            </div>
+
+            <div class="input-group">
+              <label for="floor">मजला</label>
+              <div class="input-wrapper">
+                <input type="text" id="floor" name="floor" placeholder="उदा. 1" maxlength="10">
+                <i class="fas fa-layer-group"></i>
+              </div>
+            </div>
+
+            <div class="input-group">
+              <label for="hotelId">हॉटेल <span class="required">*</span></label>
+              <div class="input-wrapper">
+                <select id="hotelId" name="hotel_id" required>
+                  <option value="">निवडा</option>
+                  {% for h in hotels %}
+                    <option value="{{ h.hotel_id }}">{{ h.hotel_name }}</option>
+                  {% endfor %}
+                </select>
+                <i class="fas fa-hotel"></i>
+                <i class="fas fa-chevron-down select-arrow"></i>
+              </div>
+            </div>
+
+            <div class="input-group full">
+              <label for="roomDesc">वर्णन (ऐच्छिक)</label>
+              <div class="input-wrapper">
+                <textarea id="roomDesc" name="room_desc" placeholder="उदा. AC, TV, वाय-फाय, बाल्कनी..." maxlength="255"></textarea>
+                <i class="fas fa-align-left"></i>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="submit-btn">
+            <i class="fas fa-plus"></i>
+            <span>रूम जोडा</span>
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ============================================= -->
+    <!-- ============ BOOKINGS PANEL ================= -->
+    <!-- ============================================= -->
+    <div class="panel" id="panel-bookings">
+      <div class="form-card">
+        <h2><i class="fas fa-receipt"></i> सर्व बुकिंग्स</h2>
+
+        {% if bookings %}
+        <div class="rooms-grid">
+          {% for b in bookings %}
+          <div class="room-card" style="animation-delay:{{ loop.index0 * 0.04 }}s">
+            <div class="room-status-bar {{ 'occupied' if b.booking_status == 'active' else 'available' }}"></div>
+            <div class="room-card-body">
+              <div class="room-header">
+                <div class="room-number">
+                  <i class="fas fa-door-open"></i> रूम {{ b.room_number }}
+                </div>
+                <span class="room-type-badge rt-other">
+                  {% if b.booking_status == 'active' %}सक्रिय
+                  {% elif b.booking_status == 'cancelled' %}रद्द
+                  {% else %}पूर्ण{% endif %}
+                </span>
+              </div>
+
+              <div class="guest-box" style="margin-top:.6rem;">
+                <div class="guest-box-title">
+                  <i class="fas fa-user"></i> ग्राहक माहिती
+                </div>
+                <div class="guest-box-row">
+                  <span class="k">नाव</span>
+                  <span class="v">{{ b.customer_name }}</span>
+                </div>
+                <div class="guest-box-row">
+                  <span class="k">फोन</span>
+                  <span class="v">{{ b.customer_phone }}</span>
+                </div>
+                <div class="guest-box-row">
+                  <span class="k">ईमेल</span>
+                  <span class="v">{{ b.customer_email or '—' }}</span>
+                </div>
+                <div class="guest-box-row">
+                  <span class="k">ID प्रकार</span>
+                  <span class="v">{{ b.id_type_label }}</span>
+                </div>
+                <div class="guest-box-row">
+                  <span class="k">ID क्रमांक</span>
+                  <span class="v">{{ b.id_number }}</span>
+                </div>
+                <div class="guest-box-row">
+                  <span class="k">चेक-इन</span>
+                  <span class="v">{{ b.check_in_date }}</span>
+                </div>
+                <div class="guest-box-row">
+                  <span class="k">चेक-आउट</span>
+                  <span class="v">{{ b.check_out_date }}</span>
+                </div>
+                <div class="guest-box-row">
+                  <span class="k">एकूण रक्कम</span>
+                  <span class="v" style="color:var(--success);">₹{{ b.total_amount }}</span>
+                </div>
+                {% if b.notes %}
+                <div class="guest-box-row">
+                  <span class="k">टिप्पणी</span>
+                  <span class="v">{{ b.notes }}</span>
+                </div>
+                {% endif %}
+              </div>
+
+              {% if b.booking_status == 'active' %}
+              <div class="room-actions">
+                <button class="room-action-btn ra-checkout" data-checkout-booking="{{ b.booking_id }}" data-room="{{ b.room_id }}" data-customer="{{ b.customer_name }}">
+                  <i class="fas fa-sign-out-alt"></i> चेक-आउट करा
+                </button>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+          <i class="fas fa-receipt"></i>
+          <h3>कोणतीही बुकिंग नाही</h3>
+          <p>रूम बुक केल्यावर येथे दिसतील</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </main>
+
+  <!-- ============================================= -->
+  <!-- ============ BOOKING MODAL ================== -->
+  <!-- ============================================= -->
+  <div class="modal-overlay" id="bookingModal">
+    <div class="modal-card">
+      <button class="modal-close" data-close="bookingModal"><i class="fas fa-xmark"></i></button>
+      <h2><i class="fas fa-calendar-plus"></i> रूम बुक करा</h2>
+
+      <form method="POST" action="{{ url_for('book_room') }}" id="bookingForm" novalidate>
+        {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+        <input type="hidden" name="room_id" id="bookingRoomId">
+        <input type="hidden" name="room_number_display" id="bookingRoomNumber">
+
+        <div class="form-grid">
+          <div class="input-group full">
+            <label>निवडलेली रूम</label>
+            <div style="padding:.75rem 1rem; background:rgba(230,126,34,.15); border:1px solid rgba(230,126,34,.4); border-radius:12px; font-weight:700; font-size:.92rem; display:flex; align-items:center; justify-content:space-between;">
+              <span id="bookingRoomLabel" style="display:flex; align-items:center; gap:8px;">
+                <i class="fas fa-door-open" style="color:var(--accent);"></i> रूम —
+              </span>
+              <span id="bookingRoomPrice" style="color:var(--success);">₹0/रात्र</span>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="customerName">ग्राहकाचे नाव <span class="required">*</span></label>
+            <div class="input-wrapper">
+              <input type="text" id="customerName" name="customer_name" placeholder="उदा. राहुल पाटील" required maxlength="100">
+              <i class="fas fa-user"></i>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="customerPhone">फोन नंबर <span class="required">*</span></label>
+            <div class="input-wrapper">
+              <input type="tel" id="customerPhone" name="customer_phone" placeholder="उदा. +91 98765 43210" required pattern="[0-9+\s\-]{10,15}">
+              <i class="fas fa-phone"></i>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="customerEmail">ईमेल (ऐच्छिक)</label>
+            <div class="input-wrapper">
+              <input type="email" id="customerEmail" name="customer_email" placeholder="rahul@example.com" maxlength="100">
+              <i class="fas fa-envelope"></i>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="idType">ID प्रकार <span class="required">*</span></label>
+            <div class="input-wrapper">
+              <select id="idType" name="id_type" required>
+                <option value="">निवडा</option>
+                <option value="aadhar">आधार कार्ड</option>
+                <option value="pan">पॅन कार्ड</option>
+                <option value="driving_license">ड्रायव्हिंग लायसन्स</option>
+              </select>
+              <i class="fas fa-id-card"></i>
+              <i class="fas fa-chevron-down select-arrow"></i>
+            </div>
+            <div class="id-type-hint">
+              <i class="fas fa-circle-info"></i>
+              फक्त आधार, पॅन किंवा ड्रायव्हिंग लायसन्स स्वीकारले जाते
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="idNumber">ID क्रमांक <span class="required">*</span></label>
+            <div class="input-wrapper">
+              <input type="text" id="idNumber" name="id_number" placeholder="उदा. 1234 5678 9012" required maxlength="30">
+              <i class="fas fa-hashtag"></i>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="checkInDate">चेक-इन तारीख <span class="required">*</span></label>
+            <div class="input-wrapper">
+              <input type="date" id="checkInDate" name="check_in_date" required>
+              <i class="fas fa-calendar-arrow-up"></i>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="checkOutDate">चेक-आउट तारीख <span class="required">*</span></label>
+            <div class="input-wrapper">
+              <input type="date" id="checkOutDate" name="check_out_date" required>
+              <i class="fas fa-calendar-arrow-down"></i>
+            </div>
+          </div>
+
+          <div class="input-group full">
+            <label for="bookingNotes">टिप्पणी (ऐच्छिक)</label>
+            <div class="input-wrapper">
+              <textarea id="bookingNotes" name="notes" placeholder="उदा. लवकर चेक-इन हवे, अतिरिक्त बेड..." maxlength="255"></textarea>
+              <i class="fas fa-align-left"></i>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="submit-btn">
+          <i class="fas fa-circle-check"></i>
+          <span>बुकिंग निश्चित करा</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============================================= -->
+  <!-- ============ CHECKOUT MODAL ================= -->
+  <!-- ============================================= -->
+  <div class="modal-overlay" id="checkoutModal">
+    <div class="modal-card">
+      <button class="modal-close" data-close="checkoutModal"><i class="fas fa-xmark"></i></button>
+      <h2><i class="fas fa-sign-out-alt" style="color:var(--error);"></i> चेक-आउट करायचे?</h2>
+      <p style="font-size:.9rem; color:var(--text-soft); font-weight:500; line-height:1.5;">
+        <span id="checkoutCustomer" style="font-weight:800; color:var(--text-white);"></span>
+        यांचे चेक-आउट केल्यावर रूम "साफसफाई" स्थितीत जाईल आणि नंतर उपलब्ध करता येईल.
+      </p>
+      <form method="POST" action="{{ url_for('checkout_room') }}" id="checkoutForm">
+        {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+        <input type="hidden" name="booking_id" id="checkoutBookingId">
+        <input type="hidden" name="room_id" id="checkoutRoomId">
+        <div class="modal-actions">
+          <button type="button" class="cancel" data-close="checkoutModal">रद्द करा</button>
+          <button type="submit" class="confirm">होय, चेक-आउट</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============================================= -->
+  <!-- ============ DELETE ROOM MODAL ============== -->
+  <!-- ============================================= -->
+  <div class="modal-overlay" id="deleteRoomModal">
+    <div class="modal-card">
+      <button class="modal-close" data-close="deleteRoomModal"><i class="fas fa-xmark"></i></button>
+      <h2><i class="fas fa-triangle-exclamation" style="color:var(--error);"></i> रूम हटवायची?</h2>
+      <p style="font-size:.9rem; color:var(--text-soft); font-weight:500; line-height:1.5;">
+        रूम <span id="deleteRoomNumber" style="font-weight:800; color:var(--text-white);"></span>
+        आणि तिचा बुकिंग इतिहास कायमचा हटवला जाईल. ही क्रिया परत करता येणार नाही.
+      </p>
+      <form method="POST" action="{{ url_for('delete_room') }}" id="deleteRoomForm">
+        {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+        <input type="hidden" name="room_id" id="deleteRoomId">
+        <div class="modal-actions">
+          <button type="button" class="cancel" data-close="deleteRoomModal">रद्द करा</button>
+          <button type="submit" class="confirm">होय, हटवा</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== TOAST ===== -->
+  <div class="toast" id="toast">
+    <i class="fas fa-circle-check"></i>
+    <span id="toastText">यशस्वी!</span>
+  </div>
+
+<script>
+  // ================= BACKGROUND SLIDESHOW =================
+  const bgImages = [
+    'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1920&q=80&auto=format&fit=crop',
+    'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=1920&q=80&auto=format&fit=crop',
+    'https://images.unsplash.com/photo-1611892440504-42a792e24d32?w=1920&q=80&auto=format&fit=crop',
+    'https://images.unsplash.com/photo-1590490360182-c33d57733427?w=1920&q=80&auto=format&fit=crop'
+  ];
+  const slideshow = document.getElementById('bgSlideshow');
+  let slideIdx = 0, slideTimer = null;
+  bgImages.forEach((u, i) => {
+    const d = document.createElement('div');
+    d.className = 'bg-slide' + (i === 0 ? ' active' : '');
+    d.style.backgroundImage = `url('${u}')`;
+    slideshow.appendChild(d);
+  });
+  function nextBg() {
+    const s = document.querySelectorAll('.bg-slide');
+    s[slideIdx].classList.remove('active');
+    slideIdx = (slideIdx + 1) % s.length;
+    s[slideIdx].classList.add('active');
+  }
+  slideTimer = setInterval(nextBg, 6000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clearInterval(slideTimer);
+    else slideTimer = setInterval(nextBg, 6000);
+  });
+
+  // ================= TOAST =================
+  function showToast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    document.getElementById('toastText').textContent = msg;
+    t.classList.remove('error', 'info');
+    if (type === 'error') t.classList.add('error');
+    if (type === 'info') t.classList.add('info');
+    t.classList.add('show');
+    clearTimeout(window.__tt);
+    window.__tt = setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  // ================= TABS =================
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const t = btn.dataset.tab;
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === t);
+        b.setAttribute('aria-selected', b.dataset.tab === t);
+      });
+      document.querySelectorAll('.panel').forEach(p => {
+        p.classList.toggle('active', p.id === `panel-${t}`);
+      });
+    });
+    const requestedTab = new URLSearchParams(window.location.search).get('tab');
+    if (['rooms', 'add', 'bookings'].includes(requestedTab)) {
+      document.querySelector(`.tab-btn[data-tab="${requestedTab}"]`).click();
+    }
+  });
+
+  // ================= FILTER CHIPS =================
+  document.querySelectorAll('.filter-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      const filter = chip.dataset.filter;
+      document.querySelectorAll('#roomsGrid .room-card').forEach(card => {
+        card.style.display = (filter === 'all' || card.dataset.status === filter) ? '' : 'none';
+      });
+    });
+  });
+
+  // ================= BOOKING MODAL =================
+  const bookingModal = document.getElementById('bookingModal');
+  const bookingForm = document.getElementById('bookingForm');
+
+  document.querySelectorAll('[data-book]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const roomId = btn.dataset.book;
+      const roomNumber = btn.dataset.roomNumber;
+      const price = btn.dataset.price;
+      document.getElementById('bookingRoomId').value = roomId;
+      document.getElementById('bookingRoomNumber').value = roomNumber;
+      const roomLabel = document.getElementById('bookingRoomLabel');
+      const roomIcon = document.createElement('i');
+      roomIcon.className = 'fas fa-door-open';
+      roomIcon.style.color = 'var(--accent)';
+      roomLabel.replaceChildren(
+        roomIcon,
+        document.createTextNode(` ${btn.dataset.hotelName} · रूम ${roomNumber}`)
+      );
+      document.getElementById('bookingRoomPrice').textContent = `₹${price}/रात्र`;
+      // Set default dates
+      const today = new Date();
+      const tomorrow = new Date(today);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      const toLocalDate = date => [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, '0'),
+        String(date.getDate()).padStart(2, '0')
+      ].join('-');
+      bookingForm.reset();
+      document.getElementById('bookingRoomId').value = roomId;
+      document.getElementById('checkInDate').value = toLocalDate(today);
+      document.getElementById('checkOutDate').value = toLocalDate(tomorrow);
+      bookingModal.classList.add('open');
+    });
+  });
+
+  // ================= BOOKING FORM VALIDATION =================
+  bookingForm.addEventListener('submit', e => {
+    const customerName = document.getElementById('customerName').value.trim();
+    const customerPhone = document.getElementById('customerPhone').value.trim();
+    const idType = document.getElementById('idType').value;
+    const idNumber = document.getElementById('idNumber').value.trim();
+    const checkIn = document.getElementById('checkInDate').value;
+    const checkOut = document.getElementById('checkOutDate').value;
+
+    function fail(msg, focusId) {
+      e.preventDefault();
+      showToast(msg, 'error');
+      const f = document.getElementById(focusId);
+      if (f) f.focus();
+    }
+
+    if (!customerName) return fail('कृपया ग्राहकाचे नाव प्रविष्ट करा', 'customerName');
+    if (!customerPhone || !/^[0-9+\s\-]{10,15}$/.test(customerPhone)) return fail('कृपया वैध फोन नंबर प्रविष्ट करा', 'customerPhone');
+    if (!idType) return fail('कृपया ID प्रकार निवडा', 'idType');
+    if (!['aadhar', 'pan', 'driving_license'].includes(idType)) return fail('फक्त आधार, पॅन किंवा ड्रायव्हिंग लायसन्स स्वीकारले जाते', 'idType');
+    if (!idNumber || idNumber.length < 6) return fail('कृपया वैध ID क्रमांक प्रविष्ट करा (किमान 6 अक्षरे)', 'idNumber');
+    if (!checkIn) return fail('कृपया चेक-इन तारीख निवडा', 'checkInDate');
+    if (!checkOut) return fail('कृपया चेक-आउट तारीख निवडा', 'checkOutDate');
+    if (checkOut <= checkIn) return fail('चेक-आउट तारीख चेक-इन नंतर असावी', 'checkOutDate');
+  });
+
+  // ================= CHECKOUT MODAL =================
+  const checkoutModal = document.getElementById('checkoutModal');
+  document.querySelectorAll('[data-checkout]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.getElementById('checkoutBookingId').value = btn.dataset.bookingId || '';
+      document.getElementById('checkoutRoomId').value = btn.dataset.checkout;
+      document.getElementById('checkoutCustomer').textContent = btn.dataset.customer || 'ग्राहक';
+      checkoutModal.classList.add('open');
+    });
+  });
+  document.querySelectorAll('[data-checkout-booking]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.getElementById('checkoutBookingId').value = btn.dataset.checkoutBooking;
+      document.getElementById('checkoutRoomId').value = btn.dataset.room;
+      document.getElementById('checkoutCustomer').textContent = btn.dataset.customer || 'ग्राहक';
+      checkoutModal.classList.add('open');
+    });
+  });
+
+  // ================= DELETE ROOM MODAL =================
+  const deleteRoomModal = document.getElementById('deleteRoomModal');
+  document.querySelectorAll('[data-delete-room]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.getElementById('deleteRoomId').value = btn.dataset.deleteRoom;
+      document.getElementById('deleteRoomNumber').textContent = btn.dataset.roomNumber;
+      deleteRoomModal.classList.add('open');
+    });
+  });
+
+  // ================= MARK CLEANING / AVAILABLE =================
+  document.querySelectorAll('[data-mark-cleaning]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.markCleaning;
+      // POST to Flask route to change status
+      fetch('{{ url_for("update_room_status") }}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ room_id: id, status: 'cleaning' })
+      }).then(r => r.json()).then(data => {
+        if (data.success) {
+          showToast('रूम साफसफाई स्थितीत गेली', 'info');
+          setTimeout(() => location.reload(), 600);
+        } else {
+          showToast(data.message || 'स्थिती बदलता आली नाही', 'error');
+        }
+      }).catch(() => showToast('नेटवर्क त्रुटी', 'error'));
+    });
+  });
+
+  document.querySelectorAll('[data-mark-available]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.markAvailable;
+      fetch('{{ url_for("update_room_status") }}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ room_id: id, status: 'available' })
+      }).then(r => r.json()).then(data => {
+        if (data.success) {
+          showToast('रूम उपलब्ध झाली');
+          setTimeout(() => location.reload(), 600);
+        } else {
+          showToast(data.message || 'स्थिती बदलता आली नाही', 'error');
+        }
+      }).catch(() => showToast('नेटवर्क त्रुटी', 'error'));
+    });
+  });
+
+  // ================= MODAL CLOSE =================
+  document.querySelectorAll('[data-close]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.getElementById(btn.dataset.close).classList.remove('open');
+    });
+  });
+  document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', e => {
+      if (e.target === overlay) overlay.classList.remove('open');
+    });
+  });
+
+  // ================= ADD ROOM VALIDATION =================
+  document.getElementById('addRoomForm').addEventListener('submit', e => {
+    const num = document.getElementById('roomNumber').value.trim();
+    const type = document.getElementById('roomType').value;
+    const price = parseFloat(document.getElementById('pricePerNight').value);
+    const cap = parseInt(document.getElementById('capacity').value);
+    const hotel = document.getElementById('hotelId').value;
+
+    function fail(msg, focusId) {
+      e.preventDefault();
+      showToast(msg, 'error');
+      const f = document.getElementById(focusId);
+      if (f) f.focus();
+    }
+
+    if (!num) return fail('कृपया रूम क्रमांक प्रविष्ट करा', 'roomNumber');
+    if (!type) return fail('कृपया रूम प्रकार निवडा', 'roomType');
+    if (!price || price <= 0) return fail('कृपया वैध दर प्रविष्ट करा', 'pricePerNight');
+    if (!cap || cap < 1) return fail('कृपया वैध क्षमता प्रविष्ट करा', 'capacity');
+    if (!hotel) return fail('कृपया हॉटेल निवडा', 'hotelId');
+  });
+
+  console.log('🏨 Room management page ready');
+</script>
+
+</body>
+</html>

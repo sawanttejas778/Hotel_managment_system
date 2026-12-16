@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <script src="{{ url_for('static', filename='js/site-preferences.js') }}"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
+  <meta name="theme-color" content="#e67e22">
+  <title>{{ site_name | default('स्वाद हॉटेल') }} | काहीतरी चूक झाली</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    /* ========== RESET & VARIABLES ========== */
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    :root {
+      --accent: #e67e22;
+      --accent-hover: #d35400;
+      --accent-glow: rgba(230, 126, 34, 0.5);
+      --glass-bg: rgba(255, 255, 255, 0.08);
+      --glass-border: rgba(255, 255, 255, 0.18);
+      --glass-hover: rgba(255, 255, 255, 0.14);
+      --text-white: #ffffff;
+      --text-soft: rgba(255, 255, 255, 0.85);
+      --text-muted: rgba(255, 255, 255, 0.6);
+      --shadow-lg: 0 28px 70px rgba(0, 0, 0, 0.55);
+    }
+
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+
+    /* ========== BODY ========== */
+    body {
+      font-family: 'Baloo 2', 'Poppins', sans-serif;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      color: var(--text-white);
+      background: #0a0a0a;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      padding-top: max(1.5rem, env(safe-area-inset-top));
+      padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+    }
+
+    /* ========== BACKGROUND ========== */
+    .bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse at 20% 20%, rgba(230, 126, 34, 0.15) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 80%, rgba(255, 107, 107, 0.12) 0%, transparent 50%),
+        linear-gradient(135deg, #0a0a0a 0%, #1a1410 100%);
+    }
+
+    .bg-grain {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      opacity: 0.06;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* Animated floating particles */
+    .particle {
+      position: fixed;
+      border-radius: 50%;
+      background: rgba(230, 126, 34, 0.35);
+      z-index: 1;
+      pointer-events: none;
+      animation: floatParticle 18s ease-in-out infinite;
+    }
+    .particle:nth-child(1) { width: 6px; height: 6px; top: 15%; left: 10%; animation-delay: 0s; }
+    .particle:nth-child(2) { width: 4px; height: 4px; top: 70%; left: 85%; animation-delay: 3s; background: rgba(255, 107, 107, 0.35); }
+    .particle:nth-child(3) { width: 8px; height: 8px; top: 40%; left: 90%; animation-delay: 6s; background: rgba(77, 171, 247, 0.25); }
+    .particle:nth-child(4) { width: 5px; height: 5px; top: 80%; left: 15%; animation-delay: 9s; }
+    .particle:nth-child(5) { width: 7px; height: 7px; top: 25%; left: 75%; animation-delay: 12s; background: rgba(241, 196, 15, 0.25); }
+
+    @keyframes floatParticle {
+      0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.5; }
+      25% { transform: translate(30px, -40px) scale(1.3); opacity: 0.9; }
+      50% { transform: translate(-20px, -80px) scale(0.9); opacity: 0.6; }
+      75% { transform: translate(40px, -30px) scale(1.1); opacity: 0.8; }
+    }
+
+    /* ========== ERROR CARD ========== */
+    .error-card {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 480px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      border-radius: 32px;
+      padding: 2.8rem 2.2rem 2.2rem;
+      box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      text-align: center;
+      animation: cardEnter 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+      overflow: hidden;
+    }
+
+    .error-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+      animation: cardShine 6s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes cardEnter {
+      0% { opacity: 0; transform: translateY(40px) scale(0.95); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes cardShine {
+      0%, 100% { left: -100%; }
+      50% { left: 100%; }
+    }
+
+    /* Icon with rotating rings */
+    .icon-wrap {
+      position: relative;
+      width: 110px;
+      height: 110px;
+      margin: 0 auto 1.6rem;
+    }
+
+    .icon-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2px dashed rgba(230, 126, 34, 0.35);
+      animation: ringSpin 12s linear infinite;
+    }
+
+    .icon-ring:nth-child(2) {
+      inset: 10px;
+      border: 2px dashed rgba(255, 107, 107, 0.3);
+      animation: ringSpin 8s linear infinite reverse;
+    }
+
+    @keyframes ringSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    .icon-core {
+      position: absolute;
+      inset: 20px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(230, 126, 34, 0.25), rgba(255, 107, 107, 0.12));
+      border: 1px solid rgba(230, 126, 34, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.2rem;
+      color: var(--accent);
+      box-shadow: 0 10px 28px rgba(230, 126, 34, 0.25);
+      animation: iconFloat 3.5s ease-in-out infinite;
+    }
+
+    @keyframes iconFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    /* Heading */
+    .error-card h1 {
+      font-size: 1.7rem;
+      font-weight: 800;
+      color: var(--text-white);
+      margin-bottom: 0.7rem;
+      letter-spacing: -0.4px;
+      line-height: 1.2;
+    }
+
+    /* Message */
+    .error-message {
+      font-size: 1rem;
+      color: var(--text-soft);
+      font-weight: 500;
+      line-height: 1.7;
+      margin-bottom: 0.6rem;
+      max-width: 360px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .error-apology {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      line-height: 1.6;
+      margin-bottom: 1.8rem;
+      max-width: 360px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .error-apology i {
+      color: var(--accent);
+      margin-right: 4px;
+    }
+
+    /* Action buttons */
+    .error-actions {
+      display: flex;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn {
+      flex: 1;
+      min-width: 140px;
+      padding: 0.9rem 1.4rem;
+      border-radius: 14px;
+      font-family: 'Baloo 2', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      border: none;
+      letter-spacing: 0.3px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent) 0%, #f5b041 100%);
+      color: white;
+      box-shadow: 0 8px 24px rgba(230, 126, 34, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-primary::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+      transition: left 0.6s ease;
+    }
+
+    .btn-primary:hover::before { left: 100%; }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 32px rgba(230, 126, 34, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-primary:active { transform: scale(0.98); }
+
+    .btn-secondary {
+      background: var(--glass-bg);
+      color: var(--text-soft);
+      border: 1.5px solid var(--glass-border);
+      backdrop-filter: blur(12px);
+    }
+
+    .btn-secondary:hover {
+      background: var(--glass-hover);
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .btn-secondary:active { transform: scale(0.98); }
+
+    /* Footer */
+    .error-footer {
+      margin-top: 2rem;
+      padding-top: 1.2rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .error-footer i {
+      color: var(--accent);
+      font-size: 0.7rem;
+    }
+
+    .error-footer .sep {
+      opacity: 0.4;
+    }
+
+    /* ========== RESPONSIVE ========== */
+    @media (max-width: 600px) {
+      .error-card {
+        padding: 2rem 1.4rem 1.8rem;
+        border-radius: 26px;
+      }
+      .icon-wrap { width: 90px; height: 90px; }
+      .icon-core { font-size: 1.8rem; inset: 16px; }
+      .error-card h1 { font-size: 1.4rem; }
+      .error-message { font-size: 0.9rem; }
+      .error-apology { font-size: 0.8rem; }
+      .btn { padding: 0.8rem 1rem; font-size: 0.85rem; min-width: 120px; }
+    }
+
+    @media (max-width: 380px) {
+      body { padding: 1rem; }
+      .error-card { padding: 1.6rem 1.1rem 1.4rem; border-radius: 22px; }
+      .icon-wrap { width: 76px; height: 76px; }
+      .icon-core { font-size: 1.5rem; inset: 13px; }
+      .error-card h1 { font-size: 1.2rem; }
+      .error-message { font-size: 0.85rem; }
+      .error-apology { font-size: 0.75rem; }
+      .error-actions { flex-direction: column; }
+      .btn { width: 100%; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .particle, .error-card::before, .icon-ring, .icon-core,
+      .error-card { animation: none; transition: none; }
+    }
+  </style>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site-preferences.css') }}">
+</head>
+<body>
+
+  <!-- ========== BACKGROUND ========== -->
+  <div class="bg-layer"></div>
+  <div class="bg-grain"></div>
+  <div class="particle"></div>
+  <div class="particle"></div>
+  <div class="particle"></div>
+  <div class="particle"></div>
+  <div class="particle"></div>
+
+  <!-- ========== ERROR CARD ========== -->
+  <div class="error-card" role="alert" aria-live="assertive">
+
+    <!-- Icon with rotating rings -->
+    <div class="icon-wrap">
+      <div class="icon-ring"></div>
+      <div class="icon-ring"></div>
+      <div class="icon-core">
+        <i class="fas fa-triangle-exclamation"></i>
+      </div>
+    </div>
+
+    <!-- Heading -->
+    <h1>काहीतरी चूक झाली</h1>
+
+    <!-- Friendly message -->
+    <p class="error-message">
+      कृपया थोड्या वेळाने पुन्हा प्रयत्न करा.
+    </p>
+
+    <!-- Apology -->
+    <p class="error-apology">
+      <i class="fas fa-heart"></i>
+      जर ही चूक आमच्याकडून झाली असेल तर आम्ही दिलगीर आहोत.
+    </p>
+
+    <!-- Actions -->
+    <div class="error-actions">
+      <button type="button" class="btn btn-primary" id="retryBtn">
+        <i class="fas fa-rotate-right"></i>
+        पुन्हा प्रयत्न करा
+      </button>
+      <a href="{{ home_url | default('/') }}" class="btn btn-secondary">
+        <i class="fas fa-house"></i>
+        मुख्य पृष्ठ
+      </a>
+    </div>
+
+    <!-- Footer -->
+    <div class="error-footer">
+      <i class="fas fa-shield-halved"></i>
+      <span>{{ site_name | default('स्वाद हॉटेल') }}</span>
+      <span class="sep">•</span>
+      <span>धन्यवाद</span>
+    </div>
+
+  </div>
+
+  <script>
+    (function() {
+      // ============================================================
+      // 🔄 RETRY
+      // ============================================================
+      const retryBtn = document.getElementById('retryBtn');
+      retryBtn.addEventListener('click', () => {
+        retryBtn.disabled = true;
+        retryBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> पुन्हा प्रयत्न...';
+        setTimeout(() => {
+          window.location.reload();
+        }, 400);
+      });
+
+      // ============================================================
+      // ⌨️ ESC = GO HOME
+      // ============================================================
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          window.location.href = '{{ home_url | default("/") }}';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

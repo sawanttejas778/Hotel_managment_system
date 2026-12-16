@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>रूम बिल #{{ bill.booking_id }} | {{ bill.hotel_name }}</title>
+  <style>
+    * { box-sizing:border-box; }
+    body { margin:0; padding:24px; color:#222; background:#f3f3f3; font:15px Arial,sans-serif; }
+    .receipt { max-width:760px; margin:0 auto; padding:36px; background:#fff; border:1px solid #ddd; }
+    .top { display:flex; justify-content:space-between; gap:24px; padding-bottom:22px; border-bottom:2px solid #e67e22; }
+    h1 { margin:0 0 8px; font-size:26px; }
+    p { margin:4px 0; }
+    .muted { color:#666; }
+    .bill-info { text-align:right; }
+    h2 { margin:26px 0 12px; font-size:18px; }
+    .guest { display:grid; grid-template-columns:1fr 1fr; gap:10px 24px; }
+    table { width:100%; margin-top:22px; border-collapse:collapse; }
+    th,td { padding:12px 8px; border-bottom:1px solid #ddd; text-align:left; }
+    th:last-child,td:last-child { text-align:right; }
+    .totals { width:min(100%,360px); margin:18px 0 0 auto; }
+    .totals div { display:flex; justify-content:space-between; gap:20px; padding:5px 0; }
+    .grand-total { margin-top:6px; padding-top:12px !important; border-top:2px solid #333; font-size:19px; font-weight:700; }
+    .status { margin-top:20px; font-weight:700; }
+    .thanks { margin-top:34px; padding-top:16px; border-top:1px solid #ddd; text-align:center; }
+    .actions { max-width:760px; margin:16px auto; text-align:right; }
+    button { padding:10px 18px; border:0; border-radius:6px; color:#fff; background:#e67e22; font-size:15px; cursor:pointer; }
+    @media print {
+      body { padding:0; background:#fff; }
+      .receipt { max-width:none; padding:18px; border:0; }
+      .actions { display:none; }
+    }
+    @media(max-width:560px) {
+      body { padding:10px; }
+      .receipt { padding:20px; }
+      .top { flex-direction:column; }
+      .bill-info { text-align:left; }
+      .guest { grid-template-columns:1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="actions"><button type="button" onclick="window.print()">प्रिंट / PDF जतन करा</button></div>
+  <main class="receipt">
+    <header class="top">
+      <div>
+        <h1>{{ bill.hotel_name }}</h1>
+        <p>{{ bill.hotel_address_full }}</p>
+        <p>GSTIN: {{ bill.hotel_gstin }}</p>
+      </div>
+      <div class="bill-info">
+        <h2>रूम बिल</h2>
+        <p><strong>बिल #{{ bill.booking_id }}</strong></p>
+        <p class="muted">{{ bill.created_at.strftime('%d %b %Y') if bill.created_at and bill.created_at.strftime else bill.created_at }}</p>
+      </div>
+    </header>
+
+    <h2>ग्राहक आणि मुक्काम</h2>
+    <div class="guest">
+      <p><strong>ग्राहक:</strong> {{ bill.customer_name }}</p>
+      <p><strong>फोन:</strong> {{ bill.customer_phone }}</p>
+      <p><strong>रूम:</strong> {{ bill.room_number }} ({{ bill.room_type }})</p>
+      <p><strong>मुक्काम:</strong> {{ bill.nights }} रात्री</p>
+      <p><strong>चेक-इन:</strong> {{ bill.check_in_date.strftime('%d %b %Y') }}</p>
+      <p><strong>चेक-आउट:</strong> {{ bill.check_out_date.strftime('%d %b %Y') }}</p>
+    </div>
+
+    <table>
+      <thead><tr><th>तपशील</th><th>रक्कम</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>रूम {{ bill.room_number }} · ₹{{ bill.price_per_night }} × {{ bill.nights }} रात्री</td>
+          <td>₹{{ bill.bill_total }}</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="totals">
+      <div><span>करपात्र रक्कम</span><span>₹{{ bill.bill_taxable }}</span></div>
+      <div><span>CGST ({{ (bill.gst_rate / 2)|round(2) }}%)</span><span>₹{{ bill.bill_cgst }}</span></div>
+      <div><span>SGST ({{ (bill.gst_rate / 2)|round(2) }}%)</span><span>₹{{ bill.bill_sgst }}</span></div>
+      <div class="grand-total"><span>एकूण</span><span>₹{{ bill.bill_total }}</span></div>
+    </div>
+    <p class="status">पेमेंट स्थिती: {{ 'Paid' if bill.payment_status == 'paid' else 'Unpaid' }}</p>
+    <p class="thanks">आमच्याकडे मुक्काम केल्याबद्दल धन्यवाद!</p>
+  </main>
+</body>
+</html>

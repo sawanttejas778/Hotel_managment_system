@@ -1,0 +1,63 @@
+html[data-font-size="small"] { font-size: 90%; }
+html[data-font-size="normal"] { font-size: 100%; }
+html[data-font-size="large"] { font-size: 112.5%; }
+
+html[data-theme="light"] {
+  color-scheme: light;
+  --glass-bg: rgba(255, 255, 255, .88);
+  --glass-border: rgba(15, 23, 42, .14);
+  --text-white: #1f2937;
+  --text-soft: #475569;
+  --text-muted: #64748b;
+  --input-bg: rgba(255, 255, 255, .94);
+  --input-focus: #fff;
+}
+
+html[data-theme="light"] body {
+  color: #1f2937 !important;
+  background-color: #f3f5f8 !important;
+}
+
+html[data-theme="light"] .bg-overlay {
+  background: linear-gradient(135deg, rgba(247, 248, 250, .96), rgba(235, 239, 244, .94)) !important;
+}
+
+html[data-theme="light"] .app-bar,
+html[data-theme="light"] .top-bar,
+html[data-theme="light"] .settings-section,
+html[data-theme="light"] .form-card,
+html[data-theme="light"] .room-card,
+html[data-theme="light"] .order-card,
+html[data-theme="light"] .modal-card,
+html[data-theme="light"] .stat-card,
+html[data-theme="light"] .profile-card,
+html[data-theme="light"] .billing-card,
+html[data-theme="light"] .dashboard-card,
+html[data-theme="light"] .glass-card {
+  color: #1f2937;
+  background-color: rgba(255, 255, 255, .9);
+  border-color: rgba(15, 23, 42, .14);
+}
+
+html[data-theme="light"] .tabs {
+  background: rgba(15, 23, 42, .06);
+  border-color: rgba(15, 23, 42, .12);
+}
+
+html[data-theme="light"] input:not([type="checkbox"]):not([type="radio"]),
+html[data-theme="light"] select,
+html[data-theme="light"] textarea {
+  color: #1f2937;
+  background-color: rgba(255, 255, 255, .96);
+  border-color: rgba(15, 23, 42, .2);
+}
+
+html[data-theme="light"] input::placeholder,
+html[data-theme="light"] textarea::placeholder {
+  color: #64748b;
+}
+
+html[data-theme="light"] option {
+  color: #1f2937;
+  background: #fff;
+}
