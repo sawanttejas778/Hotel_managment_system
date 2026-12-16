@@ -99,8 +99,6 @@ All UI text is in **Marathi** (`lang="mr"`) with **Baloo 2** display font and a 
 
 ## 📸 Screenshots
 
-> Add your screenshots to a `docs/` folder and reference them here.
-
 | Screen | Preview |
 |---|---|
 | Dashboard | `docs/dashboard.png` |
